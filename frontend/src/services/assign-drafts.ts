@@ -21,7 +21,6 @@ import type {
   UserDTO,
 } from "@/lib/contract";
 import { HttpError } from "@/lib/http-error";
-import { groupsLabel } from "@/lib/practice/labels";
 import { store } from "@/lib/store/db";
 import type { OperationContext } from "@/lib/store/transaction";
 import type { AssignDraftDoc, PracticeDoc } from "@/lib/store/types";
@@ -51,9 +50,9 @@ export const FORECAST_PLACEHOLDER = "{FORECAST DA INSERIRE}";
 const itDay = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(0, 4)}`;
 const joined = (...parts: string[]) => parts.map((p) => p.trim()).filter(Boolean).join(" ");
 
-/** Testo deciso da M l'11/12/2026: "[Codice sito] [Nome sito] - Assegnazione [gruppi] [Cliente Finale]". */
-export function assignDraftSubject(t: Pick<AssignDraftText, "codiceSito" | "nomeSito" | "clienteFinale" | "groups">): string {
-  return `${joined(t.codiceSito, t.nomeSito)} - ${joined("Assegnazione", groupsLabel(t.groups), t.clienteFinale)}`;
+/** Testo deciso da M l'11/12/2026: "[Codice sito] [Nome sito] - Assegnazione [Lavorazione] [Cliente Finale]". */
+export function assignDraftSubject(t: Pick<AssignDraftText, "codiceSito" | "nomeSito" | "clienteFinale" | "lavorazione">): string {
+  return `${joined(t.codiceSito, t.nomeSito)} - ${joined("Assegnazione", t.lavorazione?.trim() || LAVORAZIONE_PLACEHOLDER, t.clienteFinale)}`;
 }
 
 /** Testo semplice deciso da M (11/12/2026), più il link alla pratica. La nota dell'Assegna non entra nella mail. */

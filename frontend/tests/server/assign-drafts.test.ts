@@ -27,8 +27,9 @@ import { assertDisposableTarget } from "../../scripts/db/guard";
 describe("testo della bozza (senza database)", () => {
   it("testo dell'11/12/2026: oggetto e corpo con lavorazione, forecast (gg/mm/aaaa) e link; senza dati, i segnaposto", () => {
     const t = { codiceSito: "MI001", nomeSito: "Milano", clienteFinale: "WIND 3", groups: ["UT_PE", "DL"] as const, link: "https://x/pratiche/1" };
-    expect(assignDraftSubject(t)).toBe("MI001 Milano - Assegnazione UT/PE, DL WIND 3");
-    expect(assignDraftSubject({ ...t, clienteFinale: "" })).toBe("MI001 Milano - Assegnazione UT/PE, DL");
+    expect(assignDraftSubject({ ...t, lavorazione: " la VS " })).toBe("MI001 Milano - Assegnazione la VS WIND 3");
+    expect(assignDraftSubject({ ...t, lavorazione: "la VS", clienteFinale: "" })).toBe("MI001 Milano - Assegnazione la VS");
+    expect(assignDraftSubject({ ...t, lavorazione: null })).toBe(`MI001 Milano - Assegnazione ${LAVORAZIONE_PLACEHOLDER} WIND 3`);
     expect(assignDraftBody({ ...t, lavorazione: "  la VS  ", forecast: "2026-12-20" })).toBe(
       "Ciao,\nla presente per assegnarti la VS del sito MI001 Milano WIND 3.\n\nIl forecast è 20/12/2026.\n\nApri la pratica: https://x/pratiche/1\n\nGrazie"
     );
@@ -122,7 +123,7 @@ describe.skipIf(!URL_RS)("bozze delle mail dell'Assegna sul replica set usa-e-ge
       clienteFinale: "Inwit",
       lavorazione: "la VS <plinto>",
       forecast: "2026-12-20",
-      subject: "BOZZA1 Milano Centro - Assegnazione UT/PE Inwit",
+      subject: "BOZZA1 Milano Centro - Assegnazione la VS <plinto> Inwit",
       status: "DA_INVIARE",
       recipientsChanged: null,
       textChanged: null,
