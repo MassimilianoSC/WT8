@@ -70,6 +70,19 @@ describe("ImportWizard", () => {
     expect(screen.getByTestId("import-analyse")).toBeDisabled();
   });
 
+  it("offers the model workbook of the chosen manager", async () => {
+    render(<ImportWizard />);
+    expect(screen.getByTestId("import-model")).toBeDisabled();
+    const trigger = await screen.findByTestId("import-template");
+    trigger.focus();
+    fireEvent.keyDown(trigger, { key: "Enter" });
+    const option = await screen.findByRole("option", { name: "INWIT" });
+    option.focus();
+    fireEvent.keyDown(option, { key: "Enter" });
+    await waitFor(() => expect(screen.getByTestId("import-model")).toHaveAttribute("href", "/api/import/model?templateId=INWIT"));
+    expect(screen.getByTestId("import-model")).toHaveAttribute("download");
+  });
+
   it("explains rows: rework, skipped fields with the column note, errors", async () => {
     await toPreview();
     expect(within(screen.getByTestId("import-row-3")).getByText(REWORK_NOTE)).toBeInTheDocument();

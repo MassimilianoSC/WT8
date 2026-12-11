@@ -32,6 +32,8 @@ describe("colonne (§12, D-30)", () => {
     expect(cols[5].note).toBe("gruppo ripetibile");
     expect(cols[6].note).toMatch(/etichetta ripetuta/);
     expect(cols[10].note).toMatch(/ripetuta/);
+    // Forma del modello scaricabile: flowId seguito da un testo, conta solo il codice.
+    expect(mapColumns(T, ["F002 Codice Sito", "F002x", "F999 Boh"]).map((c) => [c.flowId, c.importable])).toEqual([["F002", true], [null, false], [null, false]]);
   });
 });
 

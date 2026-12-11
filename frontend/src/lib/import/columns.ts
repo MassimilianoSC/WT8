@@ -1,6 +1,7 @@
 /**
  * Riconoscimento delle colonne di un foglio d'import (contratto §12, D-30, D-49). PURO.
- * Un'intestazione corrisponde a un campo se è il suo flowId ("F012") oppure l'etichetta ESATTA (spazi agli estremi
+ * Un'intestazione corrisponde a un campo se è il suo flowId ("F012"), il flowId seguito da uno spazio e da un testo
+ * libero ("F012 Assegnazione AIE": conta solo il codice, è la forma del modello scaricabile) oppure l'etichetta ESATTA (spazi agli estremi
  * esclusi) di un'occorrenza, quando quell'etichetta è unica fra tutte le occorrenze del template (D-30: nessun
  * confronto senza maiuscole per decidere l'identità). Importabili solo i MASTER non ripetibili e non calcolati.
  */
@@ -40,7 +41,8 @@ export function mapColumns(template: Pick<TemplateDTO, "occurrences" | "transver
     if (transversal) return { header, index, flowId: null, importable: false, note: "campo trasversale: non si importa" };
 
     let occ: FieldOccurrenceDTO | undefined;
-    if (/^F\d{3}$/.test(header)) occ = masters.get(header);
+    const byCode = /^(F\d{3})(?:\s.*)?$/.exec(header);
+    if (byCode) occ = masters.get(byCode[1]);
     else {
       const n = labelCount.get(header) ?? 0;
       if (n > 1) return { header, index, flowId: null, importable: false, note: "etichetta ripetuta nel template: usa il flowId come intestazione (D-30)" };

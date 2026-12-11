@@ -420,9 +420,14 @@ interface ImportRowDTO {
   errors: string[];                         // es. obbligatori D-38 mancanti per una nuova pratica
 }
 ```
-- **Riconoscimento delle colonne:** intestazione uguale al `flowId` (`F012`) oppure all'etichetta dell'MD quando nel template è **unica**; etichette ripetute o sconosciute → `flowId: null` con nota (D-30). Non importabili: campi calcolati, mirror, trasversali, Vincoli, gruppi ripetibili (`NOT_IMPORTABLE`); v0.2.2: il motivo preciso sta nella `note` della colonna (es. "campo calcolato", "mirror: si compila in <gruppo>", "gruppo ripetibile").
+- **Riconoscimento delle colonne:** intestazione uguale al `flowId` (`F012`), al `flowId` seguito da uno spazio e da un testo libero (`F012 Assegnazione AIE`: conta solo il codice, v0.7.0) oppure all'etichetta dell'MD quando nel template è **unica**; etichette ripetute o sconosciute → `flowId: null` con nota (D-30). Non importabili: campi calcolati, mirror, trasversali, Vincoli, gruppi ripetibili (`NOT_IMPORTABLE`); v0.2.2: il motivo preciso sta nella `note` della colonna (es. "campo calcolato", "mirror: si compila in <gruppo>", "gruppo ripetibile").
 - **Abbinamento (D-49):** chiave Codice G7 + Codice Sito + Nome Sito sull'iterazione corrente: una pratica → UPDATE; più pratiche → AMBIGUOUS; sito esistente (Codice Sito + Nome Sito) con G7 nuovo → REWORK (nuova pratica collegata, D-26); nessuna → NEW_PRACTICE.
 - Valori convalidati come nel PATCH (§5.2): tipi, liste, date reali; il valore non valido va in `skipped` con INVALID, non blocca la riga.
+
+`GET /api/import/model?templateId=` (v0.7.0, solo ADMIN; altri 403, gestore non valido 422) → file `.xlsx` (`modello-import-<templateId>.xlsx`): il **modello vuoto** da compilare e ricaricare, generato al momento dal template compilato. Nessuna scrittura.
+- Foglio «Dati» (il primo, l'unico letto dall'import): una colonna per ogni campo importabile (MASTER non calcolati e non ripetibili), prima le tre della chiave D-49, poi le altre nell'ordine della scheda. Intestazione = etichetta quando è unica nel template, altrimenti `flowId etichetta`.
+- Foglio «Istruzioni»: regole generali e, per colonna, codice, gruppo, sezione, tipo, obbligatorietà («Sempre» = chiave; «Per una pratica nuova» = D-38) e come compilarla.
+- Foglio «Elenchi»: voci attive dei campi a elenco (non utenti né ISTAT).
 
 `POST /api/import/{importId}/commit` `{ operationId; choices?: { rowIndex: number; action: "APPLY" | "SKIP"; practiceId?: string }[] }` → `ImportResultDTO`. Per le righe AMBIGUOUS serve una scelta (`practiceId` o SKIP), altrimenti 422. Ogni riga è una transazione a sé (una riga in errore non annulla le altre); storico e timeline con `source: "IMPORT"` e un evento `IMPORT` (D-47).
 ```ts
@@ -673,3 +678,4 @@ Progetto: `docs/proposte/PAGINA_ANDAMENTO_v1.md`; UX: `docs/proposte/NOTA_UX_AND
 | 0.6.7 | 11/10/2026 | L'assistente dei capi con Direzione legge statistiche e carichi di tutti i template (annulla la correzione 2 della v0.6.6) | M (D-196) |
 | 0.6.8 | 11/10/2026 | Flussi: `archiviate`, `ripristinate` e identità esatta dell'arretrato | o2 (`4af298d`, segnalazione di o3) |
 | 0.6.9 | 11/10/2026 | Strumento `get_andamento` dell'assistente e fonte ANDAMENTO | M (D-198) |
+| 0.7.0 | 11/12/2026 | §12: `GET /api/import/model` (modello Excel dell'import per gestore); intestazione `flowId etichetta` riconosciuta | M (richiesta dell'11/12) |
