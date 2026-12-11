@@ -26,9 +26,10 @@ describe("testo della bozza (senza database)", () => {
   });
 
   it("interruttore: spento se manca o non vale true", () => {
-    expect(features({}).assegnaBozze).toBe(false);
-    expect(features({ PH_ASSEGNA_BOZZE: "1" }).assegnaBozze).toBe(false);
-    expect(features({ PH_ASSEGNA_BOZZE: "true" }).assegnaBozze).toBe(true);
+    const env = (vars: Record<string, string>) => vars as unknown as NodeJS.ProcessEnv;
+    expect(features(env({})).assegnaBozze).toBe(false);
+    expect(features(env({ PH_ASSEGNA_BOZZE: "1" })).assegnaBozze).toBe(false);
+    expect(features(env({ PH_ASSEGNA_BOZZE: "true" })).assegnaBozze).toBe(true);
   });
 
   it("parametri dell'elenco: 400 se non validi", () => {

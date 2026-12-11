@@ -96,7 +96,7 @@ describe.skipIf(!URL_RS)("Andamento: interruttore e permesso Direzione", () => {
     expect(await status(() => requireAndamento(p))).toBe("404");
     const adminOff = await dto(eIds.user("admin"));
     expect(await status(() => requireAndamento(adminOff))).toBe("404");
-    expect((await loadMeDTO(db, p, E_NOW)).features).toEqual({ andamento: false });
+    expect((await loadMeDTO(db, p, E_NOW)).features).toMatchObject({ andamento: false });
     expect(await status(inviteUser(deps(), admin, { name: "X", email: "x@test.local", direzione: true, memberships: [] }))).toBe("422 FEATURE_DISABLED");
     expect(await status(updateUser(deps(), admin, utDir.toHexString(), { direzione: false }))).toBe("422 FEATURE_DISABLED");
     // Un UT senza Direzione resta com'era: niente Statistiche, niente carichi di altri gruppi.
@@ -124,7 +124,7 @@ describe.skipIf(!URL_RS)("Andamento: interruttore e permesso Direzione", () => {
     expect(Object.keys(mine.byTemplate).sort()).toEqual(Object.keys(all.byTemplate).sort());
     for (const t of TEMPLATE_IDS) expect(await status(getWorkload(db, p, { templateId: t, group: "DL" })), t).toBe("OK");
     expect(await status(() => requireAndamento(p))).toBe("OK");
-    expect((await loadMeDTO(db, p, E_NOW)).features).toEqual({ andamento: true });
+    expect((await loadMeDTO(db, p, E_NOW)).features).toMatchObject({ andamento: true });
     // Nessun altro potere: la scheda resta invisibile (canSeePractice non cambia), niente assistente.
     expect(await status(loadVisiblePractice(db, p, eIds.practice("ILIAD-1")))).toBe("404");
     expect(await assistantStatus(db, p, E_NOW, aiCfg)).toBeNull();
