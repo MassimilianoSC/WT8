@@ -17,7 +17,7 @@ import type {
  */
 
 export type Command =
-  | { kind: "assign"; groups: GroupId[]; note?: string }
+  | { kind: "assign"; groups: GroupId[]; note?: string; lavorazione?: string; forecast?: string }
   | { kind: "stato"; stato: StatoAttivita }
   | { kind: "archive" }
   | { kind: "restore" }

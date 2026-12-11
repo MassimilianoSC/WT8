@@ -63,7 +63,7 @@ import { notFound, parsePracticeId } from "@/services/practices-v2/repository";
 import { assertValuesInLists } from "@/services/practices-v2/validation";
 import { getCompiledVersion } from "@/services/templates";
 import { assertTemplateHasPmLeader, type StoreDeps } from "@/services/users-v2";
-import { createAssignDraft } from "@/services/assign-drafts";
+import { createAssignDraft, selectLabelOf } from "@/services/assign-drafts";
 
 export interface PracticeDeps extends StoreDeps {
   /** Prove: orologio iniettato (istante dell'operazione). */
@@ -326,12 +326,15 @@ export async function assignPractice(deps: PracticeDeps, user: UserDTO, id: stri
       await store.practices(ctx.db).updateOne({ _id: practiceId }, { $set: { enabledGroups, currentSummary: summary } }, { session: ctx.session });
 
       const note = req.note?.trim() || undefined;
+      const lavorazione = req.lavorazione?.trim() || undefined;
+      const forecast = req.forecast || undefined;
       log.event(ref, {
         kind: "ASSIGN",
         detail: `Assegnata a ${groupsLabel(req.groups)}${note ? `: ${note}` : ""}`,
-        structuredDetail: { groups: req.groups, added, ...(note ? { note } : {}) },
+        structuredDetail: { groups: req.groups, added, ...(note ? { note } : {}), ...(lavorazione ? { lavorazione } : {}), ...(forecast ? { forecast } : {}) },
       });
-      await notifyAssign(ctx, { practice, iteration, summary, groups: req.groups, revision, note, actor: user, gestore: compiled.template.label });
+      const clienteFinaleListId = compiled.template.occurrences.find((o) => o.kind === "MASTER" && o.flowId === IDENTITY_FLOWS.clienteFinale)?.list?.listId;
+      await notifyAssign(ctx, { practice, iteration, summary, groups: req.groups, revision, note, lavorazione, forecast, clienteFinaleListId, actor: user, gestore: compiled.template.label });
       await log.flush();
       return { practiceId: id };
     }
@@ -341,7 +344,19 @@ export async function assignPractice(deps: PracticeDeps, user: UserDTO, id: stri
 
 async function notifyAssign(
   ctx: OperationContext,
-  a: { practice: PracticeDoc; iteration: IterationDoc; summary: PracticeDoc["currentSummary"]; groups: GroupId[]; revision: number; note?: string; actor: UserDTO; gestore: string }
+  a: {
+    practice: PracticeDoc;
+    iteration: IterationDoc;
+    summary: PracticeDoc["currentSummary"];
+    groups: GroupId[];
+    revision: number;
+    note?: string;
+    lavorazione?: string;
+    forecast?: string;
+    clienteFinaleListId?: string;
+    actor: UserDTO;
+    gestore: string;
+  }
 ): Promise<void> {
   const templateId = a.practice.templateId;
   const eventKey = `assign:${a.practice._id.toHexString()}:${a.revision}`;
@@ -398,9 +413,12 @@ async function notifyAssign(
       codiceSito: a.summary.codiceSito,
       nomeSito: a.summary.nomeSito,
       gestore: a.gestore,
+      clienteFinale: await selectLabelOf(ctx, templateId, a.clienteFinaleListId, a.summary.clienteFinale),
       actor: a.actor,
       groups: a.groups,
       note: a.note ?? null,
+      lavorazione: a.lavorazione ?? null,
+      forecast: a.forecast ?? null,
       recipients: draftRecipients,
       link,
     });

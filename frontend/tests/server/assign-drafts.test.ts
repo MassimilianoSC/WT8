@@ -7,22 +7,34 @@
  */
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 import { MongoClient, ObjectId, type Db } from "mongodb";
-import type { MembershipDTO, SelectValue, UserDTO } from "@/lib/contract";
+import type { GroupId, MembershipDTO, SelectValue, UserDTO } from "@/lib/contract";
 import { features } from "@/lib/features";
 import { bootstrapStore, store } from "@/lib/store/db";
 import type { StoreUserDoc } from "@/lib/store/types";
 import { assignPractice, createPractice, deletePractice, type PracticeDeps } from "@/services/practices-v2/commands";
-import { assignDraftBody, closeAssignDraft, listAssignDrafts, parseAssignDraftQuery } from "@/services/assign-drafts";
+import {
+  assignDraftBody,
+  assignDraftSubject,
+  closeAssignDraft,
+  FORECAST_PLACEHOLDER,
+  LAVORAZIONE_PLACEHOLDER,
+  listAssignDrafts,
+  parseAssignDraftQuery,
+} from "@/services/assign-drafts";
 import { toUserDTO } from "@/services/users-v2";
 import { assertDisposableTarget } from "../../scripts/db/guard";
 
 describe("testo della bozza (senza database)", () => {
-  it("una mail per tutti: chi, a chi, pratica, nota facoltativa e link", () => {
-    const t = { codiceSito: "MI001", nomeSito: "Milano", gestore: "INWIT", actorName: "Mario", groups: ["UT_PE", "DL"] as const, link: "https://x/pratiche/1" };
-    expect(assignDraftBody({ ...t, note: "  Urgente  " })).toBe(
-      "Ciao,\n\nMario ha assegnato a UT/PE, DL la pratica MI001 – Milano (INWIT).\n\nNota: Urgente\n\nApri la pratica: https://x/pratiche/1"
+  it("testo dell'11/12/2026: oggetto e corpo con lavorazione, forecast (gg/mm/aaaa) e link; senza dati, i segnaposto", () => {
+    const t = { codiceSito: "MI001", nomeSito: "Milano", clienteFinale: "WIND 3", groups: ["UT_PE", "DL"] as const, link: "https://x/pratiche/1" };
+    expect(assignDraftSubject(t)).toBe("MI001 Milano - Assegnazione UT/PE, DL WIND 3");
+    expect(assignDraftSubject({ ...t, clienteFinale: "" })).toBe("MI001 Milano - Assegnazione UT/PE, DL");
+    expect(assignDraftBody({ ...t, lavorazione: "  la VS  ", forecast: "2026-12-20" })).toBe(
+      "Ciao,\nla presente per assegnarti la VS del sito MI001 Milano WIND 3.\n\nIl forecast è 20/12/2026.\n\nApri la pratica: https://x/pratiche/1\n\nGrazie"
     );
-    expect(assignDraftBody({ ...t, note: null })).not.toContain("Nota:");
+    const empty = assignDraftBody({ ...t, lavorazione: " ", forecast: null });
+    expect(empty).toContain(`assegnarti ${LAVORAZIONE_PLACEHOLDER} del sito`);
+    expect(empty).toContain(`Il forecast è ${FORECAST_PLACEHOLDER}.`);
   });
 
   it("interruttore: spento se manca o non vale true", () => {
@@ -89,7 +101,8 @@ describe.skipIf(!URL_RS)("bozze delle mail dell'Assegna sul replica set usa-e-ge
     process.env.PH_ASSEGNA_BOZZE = "true";
     const d = await create("BOZZA1");
     const op = crypto.randomUUID();
-    const r = await assignPractice(deps, users.pm, d.id, { revision: 1, groups: ["UT_PE"], note: "Urgente <davvero>", operationId: op });
+    const req = { revision: 1, groups: ["UT_PE"] as GroupId[], note: "Urgente <davvero>", lavorazione: "la VS <plinto>", forecast: "2026-12-20", operationId: op };
+    const r = await assignPractice(deps, users.pm, d.id, req);
     const key = `assign:${d.id}:${r.revision}`;
 
     const notified = (await store.notifications(db).find({ eventKey: key }).toArray()).map((n) => n.userId.toHexString()).sort();
@@ -106,14 +119,19 @@ describe.skipIf(!URL_RS)("bozze delle mail dell'Assegna sul replica set usa-e-ge
       actorName: "pm",
       groups: ["UT_PE"],
       note: "Urgente <davvero>",
-      subject: "Pratica BOZZA1 assegnata a UT/PE",
+      clienteFinale: "Inwit",
+      lavorazione: "la VS <plinto>",
+      forecast: "2026-12-20",
+      subject: "BOZZA1 Milano Centro - Assegnazione UT/PE Inwit",
       status: "DA_INVIARE",
       recipientsChanged: null,
       textChanged: null,
     });
-    // Testo semplice: niente escape HTML (va in Gmail così com'è).
-    expect(draft.body).toContain("Nota: Urgente <davvero>");
+    // Testo semplice: niente escape HTML (va in Gmail così com'è); la nota resta nella notifica, non nella mail.
+    expect(draft.body).toContain("la presente per assegnarti la VS <plinto> del sito BOZZA1 Milano Centro Inwit.");
+    expect(draft.body).toContain("Il forecast è 20/12/2026.");
     expect(draft.body).toContain(`/pratiche/${d.id}`);
+    expect(draft.body).not.toContain("Urgente");
     expect(draft.recipients.map((x) => [x.name, x.perConoscenza, x.groups])).toEqual([
       ["pe", false, "UT/PE"],
       ["ut", false, "UT/PE"],
@@ -123,7 +141,7 @@ describe.skipIf(!URL_RS)("bozze delle mail dell'Assegna sul replica set usa-e-ge
     expect(draft.recipients.map((x) => x.email)).not.toContain("pm@test.local");
     expect(draft.recipients.map((x) => x.email)).not.toContain("utOff@test.local");
 
-    const again = await assignPractice(deps, users.pm, d.id, { revision: 1, groups: ["UT_PE"], note: "Urgente <davvero>", operationId: op });
+    const again = await assignPractice(deps, users.pm, d.id, req);
     expect(again.revision).toBe(r.revision);
     expect(await store.assignDrafts(db).countDocuments({ practiceId: new ObjectId(d.id) })).toBe(1);
   });

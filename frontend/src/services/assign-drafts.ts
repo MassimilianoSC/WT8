@@ -17,6 +17,7 @@ import type {
   AssignDraftListResponse,
   AssignDraftStatus,
   GroupId,
+  SelectValue,
   UserDTO,
 } from "@/lib/contract";
 import { HttpError } from "@/lib/http-error";
@@ -34,29 +35,56 @@ const STATUSES: readonly AssignDraftStatus[] = ["DA_INVIARE", "INVIATA", "NON_IN
 export interface AssignDraftText {
   codiceSito: string;
   nomeSito: string;
-  gestore: string;
-  actorName: string;
+  /** Etichetta del Cliente Finale della pratica ("" se manca). */
+  clienteFinale: string;
   groups: readonly GroupId[];
-  note: string | null;
+  /** Scritte dal PM nella finestra Assegna; mancanti → segnaposto da completare in Gmail. */
+  lavorazione: string | null;
+  /** AAAA-MM-GG. */
+  forecast: string | null;
   link: string;
 }
 
-/** Stesso oggetto della mail automatica (lib/email.ts assignEmail), con i gruppi della destinazione. */
-export function assignDraftSubject(t: Pick<AssignDraftText, "codiceSito" | "groups">): string {
-  return `Pratica ${t.codiceSito} assegnata a ${groupsLabel(t.groups)}`;
+export const LAVORAZIONE_PLACEHOLDER = "{LAVORAZIONE DA INSERIRE}";
+export const FORECAST_PLACEHOLDER = "{FORECAST DA INSERIRE}";
+
+const itDay = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(0, 4)}`;
+const joined = (...parts: string[]) => parts.map((p) => p.trim()).filter(Boolean).join(" ");
+
+/** Testo deciso da M l'11/12/2026: "[Codice sito] [Nome sito] - Assegnazione [gruppi] [Cliente Finale]". */
+export function assignDraftSubject(t: Pick<AssignDraftText, "codiceSito" | "nomeSito" | "clienteFinale" | "groups">): string {
+  return `${joined(t.codiceSito, t.nomeSito)} - ${joined("Assegnazione", groupsLabel(t.groups), t.clienteFinale)}`;
 }
 
-/** Testo semplice della mail automatica, senza il nome del destinatario (la bozza è una per tutti). */
+/** Testo semplice deciso da M (11/12/2026), più il link alla pratica. La nota dell'Assegna non entra nella mail. */
 export function assignDraftBody(t: AssignDraftText): string {
-  const lines = [
+  const lavorazione = t.lavorazione?.trim() || LAVORAZIONE_PLACEHOLDER;
+  const forecast = t.forecast ? itDay(t.forecast) : FORECAST_PLACEHOLDER;
+  return [
     "Ciao,",
+    `la presente per assegnarti ${lavorazione} del sito ${joined(t.codiceSito, t.nomeSito, t.clienteFinale)}.`,
     "",
-    `${t.actorName} ha assegnato a ${groupsLabel(t.groups)} la pratica ${t.codiceSito} – ${t.nomeSito} (${t.gestore}).`,
-  ];
-  const note = t.note?.trim();
-  if (note) lines.push("", `Nota: ${note}`);
-  lines.push("", `Apri la pratica: ${t.link}`);
-  return lines.join("\n");
+    `Il forecast è ${forecast}.`,
+    "",
+    `Apri la pratica: ${t.link}`,
+    "",
+    "Grazie",
+  ].join("\n");
+}
+
+/** Etichetta di un valore di lista (la lista del gestore prevale su quella comune); "Altro" → il testo scritto. */
+export async function selectLabelOf(
+  ctx: Pick<OperationContext, "db" | "session">,
+  templateId: PracticeDoc["templateId"],
+  listId: string | undefined,
+  v: SelectValue | null | undefined
+): Promise<string> {
+  if (!v?.code) return "";
+  if (v.code === "ALTRO" && v.otherText?.trim()) return v.otherText.trim();
+  if (!listId) return v.code;
+  const lists = await store.lists(ctx.db).find({ listId, templateId: { $in: [templateId, null] } }, { session: ctx.session }).toArray();
+  const list = lists.find((l) => l.templateId === templateId) ?? lists[0];
+  return list?.items.find((i) => i.code === v.code)?.label ?? v.code;
 }
 
 /* ---------- creazione (dentro la transazione dell'Assegna) ---------- */
@@ -68,16 +96,20 @@ export interface NewAssignDraft {
   codiceSito: string;
   nomeSito: string;
   gestore: string;
+  clienteFinale: string;
   actor: Pick<UserDTO, "id" | "name">;
   groups: GroupId[];
   note: string | null;
+  lavorazione: string | null;
+  forecast: string | null;
   recipients: AssignDraftDoc["recipients"];
   link: string;
 }
 
 /** Una bozza per Assegna, idempotente sull'eventKey (un ritentativo della stessa operazione non la duplica). */
 export async function createAssignDraft(ctx: Pick<OperationContext, "db" | "session" | "now">, d: NewAssignDraft): Promise<void> {
-  const text: AssignDraftText = { codiceSito: d.codiceSito, nomeSito: d.nomeSito, gestore: d.gestore, actorName: d.actor.name, groups: d.groups, note: d.note, link: d.link };
+  const lavorazione = d.lavorazione?.trim() || null;
+  const text: AssignDraftText = { codiceSito: d.codiceSito, nomeSito: d.nomeSito, clienteFinale: d.clienteFinale, groups: d.groups, lavorazione, forecast: d.forecast, link: d.link };
   const doc: Omit<AssignDraftDoc, "_id"> = {
     eventKey: d.eventKey,
     practiceId: d.practice._id,
@@ -90,6 +122,9 @@ export async function createAssignDraft(ctx: Pick<OperationContext, "db" | "sess
     actorName: d.actor.name,
     groups: d.groups,
     note: d.note?.trim() || null,
+    clienteFinale: d.clienteFinale || null,
+    lavorazione,
+    forecast: d.forecast,
     // Prima i destinatari diretti, poi quelli per conoscenza; per nome.
     recipients: [...d.recipients].sort((x, y) => Number(x.perConoscenza) - Number(y.perConoscenza) || x.name.localeCompare(y.name, "it")),
     subject: assignDraftSubject(text),

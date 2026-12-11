@@ -318,6 +318,11 @@ export interface AssignDraftDoc {
   actorName: string;
   groups: GroupId[];
   note: string | null;
+  /** Dal testo dell'11/12/2026: assenti nelle bozze create prima. */
+  clienteFinale?: string | null;
+  lavorazione?: string | null;
+  /** AAAA-MM-GG. */
+  forecast?: string | null;
   recipients: Array<{ userId: ObjectId; name: string; email: string; groups: string; perConoscenza: boolean }>;
   subject: string;
   body: string;

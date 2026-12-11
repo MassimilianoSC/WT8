@@ -640,12 +640,16 @@ export interface RevisionRequest extends OperationRequest {
 }
 
 /**
- * POST /api/practices/{id}/assign → PraticaDetailDTO. groups ⊆ actions.assignableGroups; note va nella mail.
- * Se tra i destinatari c'è UT_PE, Incarico PE e Incarico VS/AS vuoti ricevono la data del giorno (D-21).
+ * POST /api/practices/{id}/assign → PraticaDetailDTO. groups ⊆ actions.assignableGroups; note va nella notifica
+ * (e nella mail automatica). Se tra i destinatari c'è UT_PE, Incarico PE e Incarico VS/AS vuoti ricevono la data del
+ * giorno (D-21). lavorazione e forecast servono solo alla bozza della mail (PH_ASSEGNA_BOZZE): senza bozze si ignorano.
  */
 export interface AssignRequest extends RevisionRequest {
   groups: GroupId[];
   note?: string;
+  lavorazione?: string;
+  /** AAAA-MM-GG. */
+  forecast?: string;
 }
 
 /** POST /api/practices/{id}/stato → PraticaDetailDTO. Solo PM e ADMIN (D-23). */

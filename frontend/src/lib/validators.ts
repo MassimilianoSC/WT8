@@ -160,6 +160,8 @@ export const assignRequestSchema = z.strictObject({
     .min(1)
     .refine((g) => new Set(g).size === g.length, "Gruppi ripetuti"),
   note: z.string().max(2000).optional(),
+  lavorazione: z.string().max(500).optional(),
+  forecast: z.string().refine(isValidIsoDate, "data non valida (AAAA-MM-GG)").optional(),
 });
 
 export const changeStatoRequestSchema = z.strictObject({ revision, operationId, stato: z.enum(STATI_ATTIVITA) });

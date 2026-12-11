@@ -133,7 +133,29 @@ describe("switch in the Assegna dialog and in the menu", () => {
   it("draft mode: the dialog says the mail does not leave by itself", () => {
     render(<AssignDialog practice={MOCK_DETAIL} open onOpenChange={vi.fn()} hasPending={false} onRun={vi.fn()} draftMode />);
     expect(screen.getByText(/La mail non parte da sola/)).toBeInTheDocument();
-    expect(screen.getByLabelText("Nota per la mail (facoltativa, finisce nella bozza)")).toBeInTheDocument();
+    expect(screen.getByLabelText("Nota (facoltativa, solo nella notifica dell'app)")).toBeInTheDocument();
+  });
+
+  it("draft mode: Lavorazione is required, the forecast is checked on submit, both go with the command", async () => {
+    const onRun = vi.fn().mockResolvedValue(undefined);
+    render(<AssignDialog practice={MOCK_DETAIL} open onOpenChange={vi.fn()} hasPending={false} onRun={onRun} draftMode />);
+    fireEvent.click(screen.getByTestId("assign-group-AIE"));
+    const submit = screen.getByTestId("assign-dialog-submit");
+    expect(submit).toBeDisabled();
+    fireEvent.change(screen.getByLabelText("Lavorazione (finisce nella bozza)"), { target: { value: " la VS " } });
+    expect(submit).toBeEnabled();
+
+    fireEvent.click(submit);
+    expect(await screen.findByRole("alert")).toHaveTextContent("Inserisci il forecast");
+    expect(onRun).not.toHaveBeenCalled();
+
+    const forecast = screen.getByLabelText("Forecast");
+    fireEvent.change(forecast, { target: { value: "20122026" } });
+    fireEvent.blur(forecast);
+    fireEvent.click(submit);
+    await waitFor(() =>
+      expect(onRun).toHaveBeenCalledWith({ kind: "assign", groups: ["AIE"], note: undefined, lavorazione: "la VS", forecast: "2026-12-20" }, expect.any(String))
+    );
   });
 
   it("off: the dialog and the menu are as before", () => {
