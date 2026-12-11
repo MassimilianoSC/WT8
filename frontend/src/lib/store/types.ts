@@ -300,6 +300,38 @@ export interface DeliveryOutboxDoc {
   createdAt: Date;
 }
 
+/**
+ * Bozza della mail di un'Assegna (PH_ASSEGNA_BOZZE, prova di dicembre 2026). Collezione separata dall'outbox: il worker
+ * non la legge mai, quindi spegnendo l'interruttore nessuna bozza parte. Una per Assegna (eventKey unico).
+ */
+export interface AssignDraftDoc {
+  _id: ObjectId;
+  /** assign:<pratica>:<revisione>, come notifiche e outbox. */
+  eventKey: string;
+  practiceId: ObjectId;
+  templateId: TemplateId;
+  revision: number;
+  codiceSito: string;
+  nomeSito: string;
+  gestore: string;
+  actorId: ObjectId;
+  actorName: string;
+  groups: GroupId[];
+  note: string | null;
+  recipients: Array<{ userId: ObjectId; name: string; email: string; groups: string; perConoscenza: boolean }>;
+  subject: string;
+  body: string;
+  link: string;
+  createdAt: Date;
+  status: "DA_INVIARE" | "INVIATA" | "NON_INVIATA";
+  closedAt: Date | null;
+  closedById: ObjectId | null;
+  closedByName: string | null;
+  recipientsChanged: boolean | null;
+  textChanged: boolean | null;
+  comment: string | null;
+}
+
 /** Eventi di recapito, solo in aggiunta (D-137 A-14): uno per passaggio, senza contenuti della mail. */
 export interface DeliveryEventDoc {
   _id: ObjectId;

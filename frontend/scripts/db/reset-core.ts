@@ -57,6 +57,8 @@ export const PRACTICE_SCOPE: ReadonlyArray<[collection: string, filter: Filter<D
   ["notifications", {}],
   ["import_previews", {}],
   ["practice_comments", {}],
+  // Bozze delle mail dell'Assegna (PH_ASSEGNA_BOZZE): riguardano solo pratiche.
+  ["assign_drafts", {}],
   // Mail degli alert e delle notifiche (non quelle degli account).
   ["delivery_outbox", { $or: [{ alertId: { $ne: null } }, { eventKey: { $not: ACCOUNT_MAIL } }] }],
   // Ricevute delle operazioni sulle pratiche e delle conferme di import (risultato con "reworks").

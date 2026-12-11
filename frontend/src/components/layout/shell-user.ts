@@ -14,6 +14,7 @@ export function shellUserOf(session: { name?: string | null; email?: string | nu
     canStats: canSeeStats(me),
     canAndamento: canSeeAndamento(me),
     direzione: isDirezionePura(me),
+    bozzeMail: me?.features?.assegnaBozze === true,
     summary: membershipSummary(me),
   };
 }

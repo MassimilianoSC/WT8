@@ -19,6 +19,7 @@ export function AssignDialog({
   onOpenChange,
   hasPending,
   onRun,
+  draftMode = false,
 }: {
   practice: PraticaDetailDTO;
   open: boolean;
@@ -26,6 +27,8 @@ export function AssignDialog({
   /** Unsaved edits in the sheet: they must be saved first. */
   hasPending: boolean;
   onRun: (command: Command, operationId: string) => Promise<void>;
+  /** PH_ASSEGNA_BOZZE on: the mail is not sent, it becomes a draft to send by hand. */
+  draftMode?: boolean;
 }) {
   const [groups, setGroups] = React.useState<GroupId[]>([]);
   const [note, setNote] = React.useState("");
@@ -49,7 +52,11 @@ export function AssignDialog({
       onOpenChange={onOpenChange}
       testId="assign-dialog"
       title="Assegna"
-      description="La pratica diventa raggiungibile per i gruppi scelti; tu continui a lavorarci. Tutti gli utenti del gruppo associati al gestore ricevono una notifica e una mail."
+      description={
+        draftMode
+          ? "La pratica diventa raggiungibile per i gruppi scelti; tu continui a lavorarci. Tutti gli utenti del gruppo associati al gestore ricevono una notifica. La mail non parte da sola: dopo l'Assegna ti mostriamo la bozza da inviare da Gmail."
+          : "La pratica diventa raggiungibile per i gruppi scelti; tu continui a lavorarci. Tutti gli utenti del gruppo associati al gestore ricevono una notifica e una mail."
+      }
       submitLabel={groups.length > 1 ? `Assegna a ${groups.length} gruppi` : "Assegna"}
       canSubmit={groups.length > 0 && !hasPending}
       onSubmit={(op) => onRun({ kind: "assign", groups, note: note.trim() || undefined }, op)}
@@ -93,7 +100,7 @@ export function AssignDialog({
         })}
       </fieldset>
       <div className="space-y-1.5">
-        <Label htmlFor="assign-note">Nota per la mail (facoltativa)</Label>
+        <Label htmlFor="assign-note">{draftMode ? "Nota per la mail (facoltativa, finisce nella bozza)" : "Nota per la mail (facoltativa)"}</Label>
         <Textarea id="assign-note" rows={3} value={note} onChange={(e) => setNote(e.target.value)} />
         <p className="text-xs text-muted-foreground">
           Data, forecast e note di assegnazione si compilano nella sezione PM e vanno salvati prima di assegnare.

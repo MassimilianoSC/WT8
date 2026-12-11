@@ -13,6 +13,7 @@ export function ConfigNav({
   isLeader,
   canStats,
   canAndamento = false,
+  canBozzeMail = false,
   onNavigate,
 }: {
   isAdmin: boolean;
@@ -21,6 +22,8 @@ export function ConfigNav({
   canStats: boolean;
   /** Andamento (§15, switch on): ADMIN or Direzione. */
   canAndamento?: boolean;
+  /** Assegna mail drafts (PH_ASSEGNA_BOZZE on): everyone. */
+  canBozzeMail?: boolean;
   onNavigate?: () => void;
 }) {
   const pathname = usePathname();
@@ -28,6 +31,8 @@ export function ConfigNav({
     // Only with the switch on (§15): off, the menu is exactly as before.
     { href: "/andamento", label: "Andamento", show: canAndamento },
     { href: "/notifiche", label: "Notifiche", show: true },
+    // Only during the Assegna mail trial (PH_ASSEGNA_BOZZE): off, the menu is exactly as before.
+    { href: "/bozze-mail", label: "Bozze mail", show: canBozzeMail },
     { href: "/statistiche", label: "Statistiche", show: canStats },
     { href: "/configurazione/liste", label: "Liste", show: isAdmin || isLeader },
     { href: "/configurazione/soglie", label: "Soglie alert", show: isAdmin },

@@ -26,6 +26,7 @@ import {
 } from "@/lib/contract";
 import { romeDate } from "@/lib/calendario";
 import { appBaseUrl, assignEmail } from "@/lib/email";
+import { assegnaBozzeEnabled } from "@/lib/features";
 import {
   ACCESS_POLICY,
   actionAllowed,
@@ -52,7 +53,7 @@ import { OpLog, type IterationRef } from "@/lib/store/oplog";
 import { enqueueDeliveries } from "@/lib/store/outbox";
 import { buildIteration, buildNewPractice, constraintRows, IDENTITY_FLOWS, rowSeqOf, summaryOf } from "@/lib/store/practice-factory";
 import { bumpPracticeRevision, runOperation, touchWriteGuard, type OperationContext } from "@/lib/store/transaction";
-import type { IterationDoc, NotificationDoc, PracticeDoc, RepeatRowDoc } from "@/lib/store/types";
+import type { AssignDraftDoc, IterationDoc, NotificationDoc, PracticeDoc, RepeatRowDoc } from "@/lib/store/types";
 import type { TemplateBindings } from "@/lib/templates/compiler";
 import { COMPILED_TEMPLATES } from "@/lib/templates/compiled";
 import { countOpenAlerts, resumeAlerts, supersedeAlerts, suspendAlerts } from "@/services/alerts";
@@ -62,6 +63,7 @@ import { notFound, parsePracticeId } from "@/services/practices-v2/repository";
 import { assertValuesInLists } from "@/services/practices-v2/validation";
 import { getCompiledVersion } from "@/services/templates";
 import { assertTemplateHasPmLeader, type StoreDeps } from "@/services/users-v2";
+import { createAssignDraft } from "@/services/assign-drafts";
 
 export interface PracticeDeps extends StoreDeps {
   /** Prove: orologio iniettato (istante dell'operazione). */
@@ -270,9 +272,10 @@ export function defaultTodayFlowIds(bindings: TemplateBindings): string[] {
 /**
  * POST /api/practices/{id}/assign. groups ⊆ actions.assignableGroups (403 senza permesso, 422 per un gruppo
  * non ammesso); enabledGroups per unione. Con UT_PE, Incarico VS/AS e Incarico PE vuoti ← data del giorno.
- * Notifica in-app e intenzione di mail a OGNI membro attivo dei gruppi destinatari per quel gestore (attore
- * compreso, §3.3), a ogni Assegna: chiave "assign:<pratica>:<revisione>" (il tentativo ripetuto non duplica).
+ * Notifica in-app e intenzione di mail a OGNI membro attivo dei gruppi destinatari per quel gestore (MAI chi esegue
+ * l'Assegna, D-143), a ogni Assegna: chiave "assign:<pratica>:<revisione>" (il tentativo ripetuto non duplica).
  * Destinatari aggiuntivi dalla policy (assignNotifications: DL quando la destinazione comprende UT_PE, D-116).
+ * Con PH_ASSEGNA_BOZZE acceso le notifiche restano, ma al posto delle mail nasce UNA bozza (services/assign-drafts.ts).
  */
 export async function assignPractice(deps: PracticeDeps, user: UserDTO, id: string, req: AssignRequest): Promise<PraticaDetailDTO> {
   const practiceId = parsePracticeId(id);
@@ -351,6 +354,9 @@ async function notifyAssign(
     )
     .toArray();
   const link = `${appBaseUrl()}/pratiche/${a.practice._id.toHexString()}`;
+  // Prova di dicembre 2026 (PH_ASSEGNA_BOZZE): notifiche come sempre, ma al posto delle mail una sola bozza.
+  const drafts = assegnaBozzeEnabled();
+  const draftRecipients: AssignDraftDoc["recipients"] = [];
   for (const u of recipients) {
     const mine = a.groups.filter((g) => u.memberships.some((m) => m.templateId === templateId && m.group === g));
     // Destinatario aggiuntivo della policy (es. DL quando l'Assegna va a UT/PE, D-116): avvisato per conoscenza.
@@ -368,6 +374,10 @@ async function notifyAssign(
       readAt: null,
     };
     await store.notifications(ctx.db).updateOne({ userId: u._id, eventKey }, { $setOnInsert: { _id: new ObjectId(), ...doc } }, { upsert: true, session: ctx.session });
+    if (drafts) {
+      draftRecipients.push({ userId: u._id, name: u.name, email: u.email, groups: groupsLabel(shown), perConoscenza: mine.length === 0 });
+      continue;
+    }
     const mail = assignEmail({
       name: u.name,
       codiceSito: a.summary.codiceSito,
@@ -379,6 +389,21 @@ async function notifyAssign(
       link,
     });
     await enqueueDeliveries(ctx, [{ eventKey, userId: u._id, payload: { to: u.email, subject: mail.subject, html: mail.html, actionLink: link } }]);
+  }
+  if (drafts) {
+    await createAssignDraft(ctx, {
+      eventKey,
+      practice: a.practice,
+      revision: a.revision,
+      codiceSito: a.summary.codiceSito,
+      nomeSito: a.summary.nomeSito,
+      gestore: a.gestore,
+      actor: a.actor,
+      groups: a.groups,
+      note: a.note ?? null,
+      recipients: draftRecipients,
+      link,
+    });
   }
 }
 
@@ -493,6 +518,7 @@ export async function deletePractice(deps: PracticeDeps, user: UserDTO, id: stri
       await store.alerts(db).deleteMany({ practiceId }, { session });
       await store.notifications(db).deleteMany({ "link.practiceId": practiceId }, { session });
       await store.outbox(db).deleteMany({ eventKey: { $regex: `^assign:${practiceId.toHexString()}:` }, status: "PENDING" }, { session });
+      await store.assignDrafts(db).deleteMany({ practiceId }, { session });
       await store.valueHistory(db).deleteMany({ practiceId }, { session });
       await store.events(db).deleteMany({ practiceId }, { session });
       await store.repeatRows(db).deleteMany({ practiceId }, { session });

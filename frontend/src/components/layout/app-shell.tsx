@@ -37,6 +37,8 @@ export interface ShellUser {
   canAndamento?: boolean;
   /** Direzione without memberships (§15.2, D-193): no list per client, starts on Andamento. */
   direzione?: boolean;
+  /** Assegna mail drafts (PH_ASSEGNA_BOZZE on): the "Bozze mail" entry, for everyone. */
+  bozzeMail?: boolean;
   /** Footer: "Amministratore" or the memberships (membershipSummary). */
   summary: string;
 }
@@ -83,6 +85,7 @@ function Shell({ user, children }: { user: ShellUser; children: React.ReactNode 
           isLeader={user.isLeader}
           canStats={user.canStats}
           canAndamento={user.canAndamento}
+          canBozzeMail={user.bozzeMail}
           onNavigate={() => setOpen(false)}
         />
       </nav>

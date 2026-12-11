@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { AlertTriangle, ArrowLeft, ChevronDown, GitBranch, History, Loader2, MessageSquare, Save, Send, Undo2 } from "lucide-react";
-import type { AlertDTO, FieldChange, MeDTO, PraticaDetailDTO, TemplateDTO } from "@/lib/contract";
+import type { AlertDTO, AssignDraftDTO, FieldChange, MeDTO, PraticaDetailDTO, TemplateDTO } from "@/lib/contract";
 import { groupsIn } from "@/components/me/me-derive";
 import { ApiError } from "@/lib/client";
 import { Button } from "@/components/ui/button";
@@ -38,6 +38,8 @@ import { LoadError, loadErrorMessage } from "@/components/layout/load-error";
 import { COMMENTS_ANCHOR, CommentsPanel } from "@/components/commenti/comments-panel";
 import { visibleOccurrence } from "@/components/scheda/alert-visibility";
 import { TransversalPanel } from "@/components/scheda/transversal-panel";
+import { DraftDialog } from "@/components/bozze-mail/draft-dialog";
+import { findDraftOfRevision } from "@/components/bozze-mail/drafts-source";
 import {
   loadHistory,
   loadIteration,
@@ -123,6 +125,9 @@ export function PraticaSheet({
   const [pastAttempt, setPastAttempt] = React.useState(0);
   /** Comments of the iteration on screen, for the mark in the header (null until read). */
   const [commentCount, setCommentCount] = React.useState<number | null>(null);
+  /** PH_ASSEGNA_BOZZE on: after an Assegna, the mail draft to send by hand from Gmail. */
+  const draftMode = me?.features?.assegnaBozze === true;
+  const [draft, setDraft] = React.useState<AssignDraftDTO | null>(null);
 
   React.useEffect(() => {
     setError(null);
@@ -372,6 +377,12 @@ export function PraticaSheet({
           if (command.kind === "resubmit") setPending(new Map());
           else setPending((p) => prunePending(p, result));
           if (viewingPast) router.push(`/pratiche/${id}`);
+          if (command.kind === "assign" && draftMode) {
+            // The Assegna is done; a failed read of the draft only means it is found later in "Bozze mail".
+            findDraftOfRevision(result.id, result.revision)
+              .then((d) => (d ? setDraft(d) : toast.info("La bozza della mail è in Bozze mail")))
+              .catch(() => toast.info("La bozza della mail è in Bozze mail"));
+          }
         }
       } catch (e) {
         const conflict = conflictOf(e);
@@ -387,7 +398,7 @@ export function PraticaSheet({
         } else toast.warning("La pratica è stata modificata da un altro utente: dati aggiornati, ricontrolla e riprova.");
       }
     },
-    [saved, router, id, viewingPast]
+    [saved, router, id, viewingPast, draftMode]
   );
 
   if (error || pastError) {
@@ -435,7 +446,9 @@ export function PraticaSheet({
         onOpenChange={(o) => !o && setDialog(null)}
         hasPending={pending.size > 0}
         onRun={runCmd}
+        draftMode={draftMode}
       />
+      <DraftDialog draft={draft} onClose={() => setDraft(null)} />
       <StatoDialog
         practice={saved}
         open={dialog === "stato"}

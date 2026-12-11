@@ -6,6 +6,7 @@ import {
   STATI_ATTIVITA,
   TEMPLATE_IDS,
   type AlertCloseRequest,
+  type AssignDraftCloseRequest,
   type AssistantMessageRequest,
   type CommentCreateRequest,
   type CommentUpdateRequest,
@@ -203,6 +204,14 @@ export const alertRuleUpdateRequestSchema = z.strictObject({ revision, days: z.n
 export const notificationUpdateRequestSchema = z.strictObject({ read: z.literal(true) });
 export const alertCloseRequestSchema = z.strictObject({ operationId });
 
+/** Esito di una bozza della mail dell'Assegna (PH_ASSEGNA_BOZZE). */
+export const assignDraftCloseRequestSchema = z.strictObject({
+  status: z.enum(["INVIATA", "NON_INVIATA"]),
+  recipientsChanged: z.boolean().optional(),
+  textChanged: z.boolean().optional(),
+  comment: z.string().max(2000).optional(),
+});
+
 /** §12: conferma dell'import (B9). operationId obbligatoria: ogni riga è un'operazione "<operationId>:<riga>". */
 export const importCommitRequestSchema = z.strictObject({
   operationId: z.uuid(),
@@ -312,4 +321,5 @@ type _ContractChecks = [
   Assignable<CommentCreateRequest, z.output<typeof commentCreateRequestSchema>>,
   Assignable<CommentUpdateRequest, z.output<typeof commentUpdateRequestSchema>>,
   Assignable<AndamentoSettingsUpdateRequest, z.output<typeof andamentoSettingsUpdateRequestSchema>>,
+  Assignable<AssignDraftCloseRequest, z.output<typeof assignDraftCloseRequestSchema>>,
 ];
