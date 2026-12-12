@@ -1,6 +1,12 @@
 # WT8 — Guida per chi la usa
 
-*Versione del 09/10/2026. Schermate della versione definitiva con dati dimostrativi. Hai un problema o un dubbio? Scrivi a **operations@hqe.it**.*
+*Versione dell'11/12/2026. Schermate con dati dimostrativi. Hai un problema o un dubbio? Scrivi a **operations@hqe.it**.*
+
+> **Novità di dicembre 2026**
+>
+> - **Assegna:** per un periodo di prova la mail ai colleghi **non parte da sola**. L'app prepara una **bozza** e tu la invii da Gmail con un clic (§6).
+> - **Bozze mail:** una nuova pagina raccoglie tutte le bozze (§6).
+> - **Avviso «La connessione non è privata»:** come toglierlo una volta per tutte (§2).
 
 ---
 
@@ -21,7 +27,7 @@ Ogni gruppo compila i propri campi; i campi degli altri gruppi li vede in sola l
 
 ## 2. Accedere
 
-1. Apri l'indirizzo dell'app che ti è stato comunicato.
+1. Apri l'indirizzo dell'app: **https://172.16.1.116:8443** (usa Chrome o Edge e salvalo tra i preferiti).
 2. Inserisci email e password, poi **Accedi**.
 3. La prima volta ricevi una mail di **invito**: apri il link e scegli la tua password (il link vale 24 ore; se è scaduto, chiedi all'amministratore di reinviarlo).
 4. Password dimenticata: dalla pagina di accesso, **Password dimenticata?**, e segui il link che ricevi via mail.
@@ -33,6 +39,20 @@ Vedi solo i clienti su cui lavori. Se ti manca un cliente o un gruppo, scrivi a 
 ![Cambio password obbligato](img/11-cambio-password-obbligato.png)
 
 ![Accesso](img/01-login.png)
+
+### L'avviso «La connessione non è privata»
+
+Se aprendo l'app il browser mostra **«La connessione non è privata»**, oppure nella barra dell'indirizzo compare **«Non sicuro»**, il tuo PC non conosce ancora il certificato dell'app. Non è un pericolo: l'app è interna all'azienda. Si risolve **una volta sola**, in due minuti e senza permessi speciali:
+
+1. Prendi il file **PracticeHub-radice.crt** che ti è stato condiviso, insieme alle istruzioni, e copialo sul Desktop.
+2. Fai doppio clic sul file → **Installa certificato...**
+3. Scegli **Utente corrente** → **Avanti**.
+4. Scegli **Colloca tutti i certificati nel seguente archivio** → **Sfoglia...**
+5. Seleziona **Autorità di certificazione radice attendibili** → **OK** → **Avanti** → **Fine**. Questo è il passo più importante: se scegli un altro archivio, l'avviso resta.
+6. Alla domanda di Windows rispondi **Sì**. Deve comparire «Importazione completata».
+7. **Riavvia il PC**, oppure chiudi del tutto il browser, e riapri l'app.
+
+Se l'avviso resta, vedi le Domande frequenti (§14).
 
 ## 3. L'elenco delle pratiche
 
@@ -114,14 +134,76 @@ In fondo alla scheda: **Modifiche ai campi** (valore vecchio → nuovo, chi e qu
 
 ## 6. Assegnare la pratica ad altri gruppi
 
-L'Assegna la possono fare i PM, gli utenti del ruolo Permessi e l'amministratore.
+L'Assegna la possono fare i PM, gli utenti del ruolo Permessi e l'amministratore. Serve a far lavorare sulla pratica altri gruppi (AIE, UT/PE, DL) e ad avvisarli.
 
-1. Compila e **salva** prima i campi di assegnazione nella sezione PM (data, forecast, note).
-2. **Assegna** → scegli uno o più gruppi (AIE, UT/PE, DL) → eventuale nota per la mail → conferma.
-3. Tutti i colleghi dei gruppi scelti ricevono una **notifica** e una **mail**; da quel momento possono lavorare sulle loro sezioni. Assegnando UT/PE viene avvisato anche il gruppo DL.
-4. Assegna non toglie nulla a chi assegna: tutti continuano a lavorare sulla pratica.
+> **Periodo di prova (da dicembre 2026).** Per ora la mail ai colleghi **non parte da sola**: l'app ti prepara una **bozza** già pronta e tu la invii da Gmail. Dopo un mese si guarda com'è andata e si decide se tornare all'invio automatico.
 
-![Finestra Assegna](img/05a-finestra-assegna.png)
+### Come si assegna
+
+1. Compila e **salva** prima i campi di assegnazione nella sezione PM, per esempio **Data assegnazione** e le note di assegnazione. **Data assegnazione la scrivi tu**: l'app non la compila da sola.
+2. Premi **Assegna** in alto nella scheda.
+3. Spunta uno o più gruppi: **AIE**, **UT/PE**, **DL**.
+4. Compila le due caselle che servono per la mail:
+   - **Lavorazione**: cosa stai assegnando, per esempio *la VS* o *il PE*. È obbligatoria: finché è vuota il pulsante Assegna resta grigio.
+   - **Forecast**: la data prevista, scritta come gg/mm/aaaa oppure scelta dal calendario accanto. È obbligatoria.
+5. Se vuoi, scrivi una **Nota**: la vedono i colleghi nella notifica dell'app, ma **non** finisce nella mail.
+6. Premi **Assegna**.
+
+Cosa succede subito dopo:
+
+- Tutti i colleghi dei gruppi scelti, per quel cliente, ricevono una **notifica** nella campanella e da quel momento possono lavorare sulle loro sezioni. Assegnando UT/PE viene avvisato anche il gruppo DL, per conoscenza.
+- Assegnando UT/PE, i campi **Incarico VS/AS** e **Incarico PE**, se sono vuoti, prendono da soli la data di oggi.
+- Si apre la finestra **Bozza della mail** (vedi sotto).
+- Chi assegna non perde nulla: tutti continuano a lavorare sulla pratica.
+
+![Finestra Assegna (schermata precedente al periodo di prova: oggi ci sono anche le caselle Lavorazione e Forecast)](img/05a-finestra-assegna.png)
+
+### Inviare la mail dalla bozza
+
+Dopo l'Assegna si apre la finestra **Bozza della mail**. Contiene:
+
+- **A:** i colleghi a cui va la mail. **Cc:** chi è avvisato per conoscenza, per esempio il DL quando assegni a UT/PE.
+- **Oggetto**, per esempio: *MI001 Milano Centro - Assegnazione la VS Inwit*
+- **Testo**, per esempio:
+
+  > Ciao,\
+  > la presente per assegnarti la VS del sito MI001 Milano Centro Inwit.
+  >
+  > Il forecast è 20/12/2026.
+  >
+  > Apri la pratica: (collegamento alla pratica)
+  >
+  > Grazie
+
+La lavorazione che scrivi compare due volte, nell'oggetto e nel testo: scrivila in modo che si legga bene in tutte e due le frasi.
+
+Per inviarla:
+
+1. Premi **Apri in Gmail**. Si apre un nuovo messaggio di Gmail con destinatari, oggetto e testo già compilati. Devi essere entrato nel tuo account Google aziendale nello stesso browser.
+2. Controlla il messaggio. Se serve, aggiungi o togli destinatari, o correggi il testo.
+3. Premi **Invia** in Gmail.
+4. Torna nell'app e segna l'**esito**:
+   - **L'ho inviata**. Se hai dovuto correggere qualcosa, spunta **Ho dovuto cambiare i destinatari** e/o **Ho dovuto cambiare il testo**.
+   - **Non l'ho inviata**, se per qualche motivo non serviva.
+   - Nel **Commento** puoi scrivere cosa hai cambiato o perché non l'hai inviata.
+5. Premi **Salva l'esito**.
+
+Altri pulsanti:
+
+- **Copia**: copia la mail (destinatari, oggetto e testo) da incollare dove vuoi.
+- **Apri la pratica**: torna alla scheda.
+
+**Segnare l'esito è importante**: alla fine della prova i conteggi servono a decidere se la mail automatica è affidabile. Se ti sei sbagliato, **Correggi l'esito** lo cambia.
+
+### La pagina Bozze mail
+
+Nel menu a sinistra, la voce **Bozze mail** raccoglie tutte le bozze, dalla più recente. Le vedono tutti; l'esito lo segna solo chi ha fatto l'Assegna, oppure un amministratore.
+
+- In alto i **conteggi**: totale, da inviare, inviate a mano, non inviate, con destinatari cambiati, con testo cambiato.
+- **Esito** filtra le bozze (Tutte, Da inviare, Inviate a mano, Non inviate).
+- **Solo quelle delle mie Assegna** mostra solo le tue.
+
+Se hai chiuso la finestra della bozza senza inviarla, la ritrovi qui tra quelle **Da inviare**.
 
 ## 7. Alert, notifiche e promemoria
 
@@ -168,7 +250,10 @@ L'Assegna la possono fare i PM, gli utenti del ruolo Permessi e l'amministratore
 - **Utenti** (amministratori): invito, modifica delle appartenenze (cliente, gruppo, ruolo, team leader), disattivazione, **Reinvia invito**. Ogni cliente in uso deve avere almeno un **PM leader**. Deve restare sempre almeno un **amministratore attivo**. La casella **Direzione** dà a una persona la pagina Andamento e le Statistiche di tutti i clienti (§13).
 - **Assistente AI** (amministratori): interruttore **Assistente attivo per tutti** (vale subito) e **limiti per persona**: domande al giorno (1–100, iniziale 30) e al minuto (1–10, iniziale 4). Ogni modifica è registrata.
 - **Soglie alert → Andamento** (amministratori): dopo quanti giorni nello stesso stato una pratica è «ferma» (1–365, iniziale 30; §13).
-- **Import** (amministratori): carica un file Excel, controlla l'**anteprima** (cosa verrebbe creato, aggiornato o rilavorato; i campi già compilati **non vengono mai sovrascritti**), scegli la pratica giusta per le righe ambigue, poi **Conferma**.
+- **Import** (PM e team leader, per i loro gestori; amministratori per tutti): scegli il **gestore** (se ne hai uno solo è già scelto), carica un file Excel (.xlsx), controlla l'**anteprima** (cosa verrebbe creato, aggiornato o rilavorato; i campi già compilati **non vengono mai sovrascritti**), scegli la pratica giusta per le righe ambigue, poi **Conferma**.
+  - **Scarica modello:** scelto il gestore, il pulsante scarica il file Excel vuoto di quel gestore, con le colonne giuste già nell'ordine giusto. Compila il foglio **Dati** (una riga per pratica, dalla riga 2) senza toccare la prima riga. Il foglio **Istruzioni** spiega ogni colonna (tipo, se è obbligatoria, come scriverla); il foglio **Elenchi** riporta le voci ammesse nei campi a elenco.
+  - **Un modello per gestore:** un file preparato per un gestore non va caricato su un altro. Servono sempre **Codice G7**, **Codice Sito** e **Nome Sito**; le altre colonne si possono lasciare vuote o cancellare.
+  - Alcune intestazioni cominciano con un codice (es. `F056 Assegnazione AIE`): succede quando due campi hanno lo stesso nome. Vanno lasciate così.
 
 ![Configurazione delle liste](img/09a-configurazione-liste.png)
 ![Gestione utenti](img/09c-configurazione-utenti.png)
@@ -244,4 +329,13 @@ La pagina **Andamento** serve a capire come procede il lavoro e dove si blocca, 
 - **Un menu è vuoto.** Chiedi al team leader del tuo gruppo di aggiungere i valori in Configurazione → Liste.
 - **Ho salvato ma dice che qualcuno ha modificato la pratica.** Un collega ha salvato prima di te: i dati sono stati ricaricati e le tue modifiche non salvate sono ancora lì; controlla e salva di nuovo.
 - **Ho letto la notifica ma l'alert è ancora lì.** È normale: l'alert si chiude compilando il campo indicato (o a mano, dove previsto).
+- **Ho assegnato ma la mail non è arrivata ai colleghi.** Nel periodo di prova la mail non parte da sola: va inviata dalla bozza con **Apri in Gmail** (§6). Se hai chiuso la finestra, la bozza è in **Bozze mail**, tra quelle **Da inviare**.
+- **«Apri in Gmail» non si apre o è grigio.** Se è grigio, la bozza non ha destinatari: nessun collega attivo dei gruppi scelti lavora su quel cliente. Se si apre la pagina di accesso di Google, entra con il tuo account aziendale e riprova. In alternativa usa **Copia** e incolla la mail in un nuovo messaggio.
+- **Vedo ancora «Non sicuro» o «La connessione non è privata».** Controlla queste cose, nell'ordine:
+  1. Stai usando l'indirizzo giusto, **https://172.16.1.116:8443**.
+  2. Hai installato il certificato scegliendo **Autorità di certificazione radice attendibili** (§2). Se non sei sicuro, ripeti l'installazione.
+  3. Hai riavviato il PC.
+  4. Usi Chrome o Edge: Firefox non usa i certificati di Windows.
+
+  Se l'avviso resta, clicca su «Non sicuro» → «Il certificato non è valido» e manda una foto della finestra a **operations@hqe.it**.
 - **Altri problemi:** scrivi a **operations@hqe.it** indicando la pratica (Codice Sito) e cosa stavi facendo.
