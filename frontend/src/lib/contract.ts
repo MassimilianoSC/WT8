@@ -321,6 +321,8 @@ export interface UserListResponse {
  */
 export type MeDTO = UserDTO & {
   canCreate: TemplateId[];
+  /** v0.7.1 (D-211): gestori per cui può usare l'Import (PM o team leader del gestore; ADMIN: tutti). Il server lo manda sempre. */
+  canImport?: TemplateId[];
   mustChangePassword: boolean;
   /** §13.1: assente = assistente non disponibile (PH_AI_ENABLED spento), il client nasconde "Chiedi". */
   assistant?: AssistantStatusDTO;

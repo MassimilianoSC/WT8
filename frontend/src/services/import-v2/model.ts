@@ -1,5 +1,5 @@
 /**
- * GET /api/import/model (contratto §12): il modello Excel dell'import per un gestore. Solo ADMIN, nessuna scrittura.
+ * GET /api/import/model (contratto §12): il modello Excel dell'import per un gestore. PM o team leader del gestore e ADMIN (D-211), nessuna scrittura.
  * Le voci degli elenchi sono quelle ATTIVE in questo momento, le stesse che l'anteprima accetta (lookups.ts).
  */
 import type { Db } from "mongodb";
@@ -8,7 +8,7 @@ import { HttpError } from "@/lib/http-error";
 import { buildImportModel } from "@/lib/import/model";
 import { store } from "@/lib/store/db";
 import { COMPILED_TEMPLATES } from "@/lib/templates/compiled";
-import { assertAdmin } from "@/services/import-v2/preview";
+import { assertCanImport } from "@/services/import-v2/preview";
 
 export interface ImportModelFile {
   filename: string;
@@ -16,8 +16,9 @@ export interface ImportModelFile {
 }
 
 export async function importModel(db: Db, user: UserDTO, templateIdRaw: string | null): Promise<ImportModelFile> {
-  assertAdmin(user);
+  assertCanImport(user);
   if (!templateIdRaw || !(TEMPLATE_IDS as readonly string[]).includes(templateIdRaw)) throw new HttpError("Gestore non valido", 422);
+  assertCanImport(user, templateIdRaw);
   const templateId = templateIdRaw as TemplateId;
   const { template } = COMPILED_TEMPLATES[templateId];
 

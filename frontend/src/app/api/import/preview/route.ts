@@ -3,7 +3,7 @@ import { requireCurrentUser } from "@/lib/auth-v2";
 import { HttpError } from "@/lib/http-error";
 import { MAX_FILE_BYTES } from "@/lib/import/sheet";
 import { getStoreDb } from "@/lib/store/db";
-import { assertAdmin, previewImport } from "@/services/import-v2/preview";
+import { assertCanImport, previewImport } from "@/services/import-v2/preview";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -11,10 +11,10 @@ export const dynamic = "force-dynamic";
 /** Margine per le intestazioni multipart e il campo templateId. */
 const MAX_BODY_BYTES = MAX_FILE_BYTES + 64 * 1024;
 
-// POST /api/import/preview (multipart: file .xlsx, templateId; solo ADMIN) → ImportPreviewDTO (contratto §12, D-49).
+// POST /api/import/preview (multipart: file .xlsx, templateId; PM o team leader del gestore e ADMIN, D-211) → ImportPreviewDTO (contratto §12, D-49).
 export const POST = handle(async (req) => {
   const user = await requireCurrentUser();
-  assertAdmin(user);
+  assertCanImport(user);
   // Rifiuto prima di leggere il corpo, quando la dimensione è dichiarata.
   const declared = Number(req.headers.get("content-length") ?? "0");
   if (declared > MAX_BODY_BYTES) throw new HttpError(`File troppo grande (massimo ${MAX_FILE_BYTES / 1024 / 1024} MB)`, 413);

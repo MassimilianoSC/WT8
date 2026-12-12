@@ -49,8 +49,8 @@ const SKIP_TEXT: Record<ImportSkipReason, string> = {
 
 type Choices = NonNullable<ImportCommitRequest["choices"]>;
 
-/** Import of a client's workbook (§12, ADMIN): upload, preview, confirm. */
-export function ImportWizard() {
+/** Import of a client's workbook (§12): upload, preview, confirm. Only the clients in `allowed` (D-211; ADMIN: all). */
+export function ImportWizard({ allowed }: { allowed?: readonly TemplateId[] } = {}) {
   const [templates, setTemplates] = React.useState<TemplateSummaryDTO[]>([]);
   const [templateId, setTemplateId] = React.useState<TemplateId | null>(null);
   const [file, setFile] = React.useState<File | null>(null);
@@ -70,9 +70,14 @@ export function ImportWizard() {
   const loadTemplates = React.useCallback(() => {
     setTemplatesError(null);
     listTemplates()
-      .then(setTemplates)
+      .then((all) => {
+        const mine = allowed ? all.filter((t) => allowed.includes(t.id)) : all;
+        setTemplates(mine);
+        // A single client (e.g. the PM of one client): already chosen.
+        if (mine.length === 1) setTemplateId((cur) => cur ?? mine[0].id);
+      })
       .catch((e) => setTemplatesError(loadErrorMessage(e)));
-  }, []);
+  }, [allowed]);
   React.useEffect(loadTemplates, [loadTemplates]);
 
   async function analyse() {

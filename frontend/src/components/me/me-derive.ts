@@ -34,6 +34,11 @@ export function canCreateIn(me: MeDTO | null, templateId: TemplateId): boolean {
   return !!me && me.canCreate.includes(templateId);
 }
 
+/** Templates where the user may use the Import page (D-211): PM or team leader there; ADMIN all. */
+export function importTemplates(me: MeDTO | null): TemplateId[] {
+  return me?.canImport ?? [];
+}
+
 /** Team leader in at least one membership (Configurazione > Liste). */
 export function isLeader(me: MeDTO | null): boolean {
   return !!me && me.memberships.some((m) => m.leader);

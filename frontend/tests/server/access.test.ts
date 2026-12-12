@@ -10,6 +10,7 @@ import {
   accessMap,
   canCloseAlert,
   canCreateIn,
+  canImportIn,
   canSeePractice,
   isInScope,
   listEditable,
@@ -229,6 +230,21 @@ describe("casi nominati", () => {
     expect(canSeePractice(pm, { templateId: otherTemplate === "TIM_FIBERCOP" ? "ILIAD" : otherTemplate })).toBe(false);
     expect(canCreateIn(dl)).toEqual([TEMPLATES.find((x) => x !== "LEONARDO")]); // solo dall'esca PM
     expect(canCreateIn(admin)).toHaveLength(6);
+  });
+
+  it("import (D-211): PM o team leader di qualunque gruppo sul gestore, ADMIN tutti; mai dall'appartenenza di un altro gestore", () => {
+    for (const role of ROLES) {
+      for (const leader of [false, true]) {
+        for (const active of [false, true]) {
+          const u = userOf({ admin: false, role, leader, decoy: false, active }, "ILIAD");
+          expect(canImportIn(u), `${role} leader=${leader} active=${active}`).toEqual(active && (role === "PM" || leader) ? ["ILIAD"] : []);
+        }
+      }
+    }
+    const dlWithDecoy = userOf({ admin: false, role: "DL", leader: false, decoy: true, active: true }, "LEONARDO");
+    expect(canImportIn(dlWithDecoy)).toEqual([TEMPLATES.find((x) => x !== "LEONARDO")]); // solo dall'esca PM
+    expect(canImportIn(admin)).toHaveLength(6);
+    expect(canImportIn({ ...admin, status: "deactivated" })).toEqual([]);
   });
 
   it("liste e chiusura degli alert", () => {

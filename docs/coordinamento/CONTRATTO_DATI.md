@@ -1,6 +1,6 @@
 # PracticeHub — Contratto dei dati tra backend (o2) e frontend (o3)
 
-**Versione:** 0.6.9 — 11/10/2026
+**Versione:** 0.7.1 — 11/12/2026
 **Proprietario:** sessione di memoria (penna unica). `frontend/src/lib/contract.ts` lo scrive **o2** e **segue** questo documento, non lo precede (D-5).
 **Per cambiarlo:** o2 o o3 chiedono alla memoria, che aggiorna il documento, alza la versione e annota la modifica in fondo; solo dopo o2 modifica il codice.
 **Copertura:** v0.1 = template, utenti, pratiche e iterazioni, lettura e scrittura dei campi, comandi della pratica, liste, storico, notifiche e alert; **v0.2** = statistiche (KPI), carichi di lavoro, export CSV, import (§9–§12). **v0.4** = assistente AI (§13); **v0.5** = commenti con menzioni (§14); **v0.6** = Andamento e profilo Direzione (§15, dietro interruttore).
@@ -153,7 +153,7 @@ interface UserDTO {
 ```
 
 - **v0.4.1 (D-173):** `MeDTO` ha anche `mustChangePassword: boolean`. Finché è vero, tutte le `/api/*` rispondono 403 `{ error, code: "CAMBIO_PASSWORD" }`, tranne `GET /api/me`, `POST /api/auth/change-password` e le rotte di NextAuth; il cambio password lo rimette a falso.
-- `GET /api/me` → `UserDTO & { canCreate: TemplateId[] }` dell'utente in sessione (v0.1.7: `canCreate` = template in cui può creare pratiche: membership PM, oppure tutti se ADMIN; D-20).
+- `GET /api/me` → `UserDTO & { canCreate: TemplateId[]; canImport?: TemplateId[] }` (`canImport` v0.7.1, D-211: gestori dell'Import; il server lo manda sempre) dell'utente in sessione (v0.1.7: `canCreate` = template in cui può creare pratiche: membership PM, oppure tutti se ADMIN; D-20).
 - `GET /api/users` (ADMIN) → `{ items: UserDTO[]; templatesWithoutPmLeader: TemplateId[] }` (v0.1.8; prima `UserDTO[]`).
 - `POST /api/users` (ADMIN, invito) `{ name: string; email: string; isAdmin?: boolean; memberships: MembershipDTO[] }` → `UserDTO` (201). `name` ed `email` obbligatori; almeno una appartenenza se `isAdmin` è falso (v0.1.2).
 - **v0.5.4:** una modifica utente (PATCH) che lascerebbe **zero ADMIN attivi** (togliere `isAdmin` o disattivare l'ultimo) → 422 `{ error: "Serve almeno un amministratore attivo", code: "LAST_ADMIN" }`; vale anche per l'ADMIN su sé stesso e per il passaggio a "invited"; nome e appartenenze dell'ultimo ADMIN restano modificabili (o2 `3c842d2`).
@@ -400,7 +400,8 @@ Ordinamento per nome; nessuna classifica (G §17.13). I campi utente con "Nessun
 
 ## 12. Import (v0.2, D-49, G §17.8)
 
-Solo ADMIN. Due passi: anteprima senza scritture, poi conferma.
+Chi (v0.7.1, D-211): per un gestore, i **PM** e i **team leader** (di qualunque gruppo) con un'appartenenza su quel gestore, più l'ADMIN (tutti i gestori). Gli altri: 403. Dentro l'import scrivono come l'ADMIN (creazioni, rilavorazioni, campi vuoti di tutti i gruppi), con il proprio nome in storico e timeline. La conferma resta di chi ha fatto l'anteprima (D-138) e ricontrolla il permesso. `MeDTO.canImport: TemplateId[]` dice i gestori ammessi (menu, pagina, scelta del gestore).
+Due passi: anteprima senza scritture, poi conferma.
 
 `POST /api/import/preview` (multipart: `file` .xlsx, `templateId`) → `ImportPreviewDTO`.
 ```ts
@@ -424,7 +425,7 @@ interface ImportRowDTO {
 - **Abbinamento (D-49):** chiave Codice G7 + Codice Sito + Nome Sito sull'iterazione corrente: una pratica → UPDATE; più pratiche → AMBIGUOUS; sito esistente (Codice Sito + Nome Sito) con G7 nuovo → REWORK (nuova pratica collegata, D-26); nessuna → NEW_PRACTICE.
 - Valori convalidati come nel PATCH (§5.2): tipi, liste, date reali; il valore non valido va in `skipped` con INVALID, non blocca la riga.
 
-`GET /api/import/model?templateId=` (v0.7.0, solo ADMIN; altri 403, gestore non valido 422) → file `.xlsx` (`modello-import-<templateId>.xlsx`): il **modello vuoto** da compilare e ricaricare, generato al momento dal template compilato. Nessuna scrittura.
+`GET /api/import/model?templateId=` (v0.7.0; dalla v0.7.1 chi può importare per quel gestore, D-211; altri 403, gestore non valido 422) → file `.xlsx` (`modello-import-<templateId>.xlsx`): il **modello vuoto** da compilare e ricaricare, generato al momento dal template compilato. Nessuna scrittura.
 - Foglio «Dati» (il primo, l'unico letto dall'import): una colonna per ogni campo importabile (MASTER non calcolati e non ripetibili), prima le tre della chiave D-49, poi le altre nell'ordine della scheda. Intestazione = etichetta quando è unica nel template, altrimenti `flowId etichetta`.
 - Foglio «Istruzioni»: regole generali e, per colonna, codice, gruppo, sezione, tipo, obbligatorietà («Sempre» = chiave; «Per una pratica nuova» = D-38) e come compilarla.
 - Foglio «Elenchi»: voci attive dei campi a elenco (non utenti né ISTAT).
@@ -679,3 +680,4 @@ Progetto: `docs/proposte/PAGINA_ANDAMENTO_v1.md`; UX: `docs/proposte/NOTA_UX_AND
 | 0.6.8 | 11/10/2026 | Flussi: `archiviate`, `ripristinate` e identità esatta dell'arretrato | o2 (`4af298d`, segnalazione di o3) |
 | 0.6.9 | 11/10/2026 | Strumento `get_andamento` dell'assistente e fonte ANDAMENTO | M (D-198) |
 | 0.7.0 | 11/12/2026 | §12: `GET /api/import/model` (modello Excel dell'import per gestore); intestazione `flowId etichetta` riconosciuta | M (richiesta dell'11/12) |
+| 0.7.1 | 11/12/2026 | §12 e §4: Import aperto a PM e team leader del gestore (D-211); `MeDTO.canImport` | M (richiesta dell'11/12) |

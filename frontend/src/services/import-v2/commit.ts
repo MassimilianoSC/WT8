@@ -1,5 +1,5 @@
 /**
- * POST /api/import/{importId}/commit (B9, contratto §12, D-49, D-135, D-138). Solo l'ADMIN che ha fatto l'anteprima.
+ * POST /api/import/{importId}/commit (B9, contratto §12, D-49, D-135, D-138). Solo chi ha fatto l'anteprima (PM o team leader del gestore, o ADMIN: D-211).
  *
  * Ogni riga è una transazione a sé (runOperation con operationId "<operationId>:<riga>"): una riga in errore non annulla
  * le altre, e un nuovo tentativo con la stessa operationId rifà solo le righe non riuscite (le altre sono replay).
@@ -22,7 +22,7 @@ import { requestHash, reused, runOperation, type OperationContext } from "@/lib/
 import type { ImportPreviewDoc, ImportPreviewRowDoc } from "@/lib/store/types";
 import { COMPILED_TEMPLATES } from "@/lib/templates/compiled";
 import { matchKey } from "@/services/import-v2/plan";
-import { assertAdmin, type ImportDeps } from "@/services/import-v2/preview";
+import { assertCanImport, importWriter, type ImportDeps } from "@/services/import-v2/preview";
 import { createPracticeInTx, reworkPracticeInTx } from "@/services/practices-v2/commands";
 import { applyFieldChanges } from "@/services/practices-v2/fields";
 
@@ -40,13 +40,15 @@ interface RowReceipt {
 const changed = () => new HttpError("La situazione è cambiata dall'anteprima: rifai l'anteprima", 409);
 
 export async function commitImport(deps: CommitDeps, user: UserDTO, importId: string, req: ImportCommitRequest): Promise<ImportResultDTO> {
-  assertAdmin(user);
+  assertCanImport(user);
   const notFound = () => new HttpError("Anteprima non trovata o scaduta: ricarica il file", 404);
   if (!/^[0-9a-f]{24}$/i.test(importId)) throw notFound();
   const now = deps.clock?.() ?? new Date();
   const preview = await store.importPreviews(deps.db).findOne({ _id: new ObjectId(importId) });
   // Di un altro ADMIN: come inesistente (D-138: conferma solo dallo stesso ADMIN dell'anteprima).
   if (!preview || !preview.actorId.equals(new ObjectId(user.id)) || preview.expiresAt.getTime() <= now.getTime()) throw notFound();
+  // Il permesso si ricontrolla qui: un'appartenenza tolta dopo l'anteprima vale subito.
+  assertCanImport(user, preview.templateId);
 
   const byRow = new Map(preview.rows.map((r) => [r.rowIndex, r]));
   const choices = new Map<number, Choice>();
@@ -139,6 +141,8 @@ async function commitRow(
   );
   const valueOf = (flowId: string) => row.changes.find((c) => c.flowId === flowId)?.value;
   const actor = { id: new ObjectId(user.id), name: user.name };
+  // D-211: dentro l'import del gestore scrive come l'ADMIN; qui si toccano solo pratiche di preview.templateId.
+  const writer = importWriter(user);
 
   let practiceId: ObjectId;
   let kind: RowKind;
@@ -149,7 +153,7 @@ async function commitRow(
       practiceId = new ObjectId();
       await createPracticeInTx(
         ctx,
-        user,
+        writer,
         {
           templateId: preview.templateId,
           codiceG7: String(key.codiceG7),
@@ -170,7 +174,7 @@ async function commitRow(
       if (!expected) throw new HttpError(`La pratica d'origine (riga ${row.originRow}) non è stata creata: riga non importata`, 409);
       if (m.outcome !== "REWORK" || m.practiceId !== expected) throw changed();
       practiceId = new ObjectId();
-      await reworkPracticeInTx(ctx, user, new ObjectId(expected), { codiceG7: String(key.codiceG7) }, { practiceId, iterationId: new ObjectId(), source: "IMPORT" });
+      await reworkPracticeInTx(ctx, writer, new ObjectId(expected), { codiceG7: String(key.codiceG7) }, { practiceId, iterationId: new ObjectId(), source: "IMPORT" });
       rest = row.changes.filter((c) => c.flowId !== IDENTITY_FLOWS.codiceG7);
       kind = "reworks";
       break;
@@ -204,7 +208,7 @@ async function commitRow(
     const occKey = (flowId: string) => template.occurrences.find((o) => o.kind === "MASTER" && o.flowId === flowId && !o.repeatGroup)!.occurrenceKey;
     await applyFieldChanges(
       ctx,
-      user,
+      writer,
       practiceId,
       { iteration: practice.currentIterationN, revision: practice.revision, changes: todo.map((c) => ({ flowId: c.flowId, occurrenceKey: occKey(c.flowId), value: c.value })) },
       { source: "IMPORT" }

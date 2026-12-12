@@ -70,6 +70,8 @@ export interface AccessPolicy {
   version: string;
   transversal: Record<"fatturato" | "fatturabile", TransversalRule>;
   actions: Record<"create" | "assign" | "changeStato" | "archive" | "restore" | "delete" | "rework" | "resubmit", ActionRule>;
+  /** Import (D-211): ruoli ammessi, più i leader di qualunque gruppo se anyLeader. */
+  import: { roles: RoleId[]; anyLeader: boolean; admin: boolean };
   alertClose: { byRule: Record<string, { groups: GroupId[]; manualClose?: boolean }> };
   assignNotifications: { extraRecipients: Array<{ whenTargetsInclude: GroupId; notify: GroupId[] }> };
 }
@@ -225,6 +227,16 @@ export function canCreateIn(u: AccessUser): TemplateId[] {
   const r = ACCESS_POLICY.actions.create;
   if (r.admin && isAdmin(u)) return [...TEMPLATE_IDS];
   return TEMPLATE_IDS.filter((t) => hasRole(u, t, r.roles, !!r.leader));
+}
+
+/**
+ * Gestori per cui l'utente può usare l'Import (MeDTO.canImport, D-211): ADMIN tutti; gli altri quelli dove hanno
+ * un'appartenenza con un ruolo ammesso (PM) o da team leader di qualunque gruppo.
+ */
+export function canImportIn(u: AccessUser): TemplateId[] {
+  const r = ACCESS_POLICY.import;
+  if (r.admin && isAdmin(u)) return [...TEMPLATE_IDS];
+  return TEMPLATE_IDS.filter((t) => membershipsIn(u, t).some((m) => r.roles.includes(m.role) || (r.anyLeader && m.leader)));
 }
 
 /**
