@@ -27,6 +27,13 @@
     "rework": { "roles": ["PM"], "admin": true, "allowArchived": true, "source": "D-26, D-94" },
     "resubmit": { "roles": ["PM"], "leader": true, "admin": true, "notArchived": true, "source": "D-25" }
   },
+  "import": {
+    "roles": ["PM"],
+    "anyLeader": true,
+    "admin": true,
+    "rule": "D-211 (11/12/2026): la pagina Import la usano, per un gestore, i PM e i team leader (di qualunque gruppo) con un'appartenenza su quel gestore, più l'ADMIN. Dentro l'import di quel gestore scrivono come l'ADMIN: creano pratiche, rilavorazioni e riempiono i campi vuoti di tutti i gruppi (mai sovrascrivere, D-49). Storico e timeline restano a nome di chi importa.",
+    "source": "D-211, che supera la parte \"solo ADMIN\" di D-49 e D-111"
+  },
   "assignNotifications": {
     "rule": "D-21: a ogni Assegna notifica in-app e mail a ogni membro attivo dei gruppi destinatari. Destinatari aggiuntivi: quando la destinazione comprende whenTargetsInclude, si avvisano anche i membri attivi di notify per quel gestore.",
     "extraRecipients": [

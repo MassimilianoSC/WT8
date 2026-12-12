@@ -1,6 +1,6 @@
 import type { MeDTO } from "@/lib/contract";
 import type { ShellAssistant, ShellUser } from "@/components/layout/app-shell";
-import { canSeeStats, isLeader, membershipSummary, visibleTemplates } from "@/components/me/me-derive";
+import { canSeeStats, importTemplates, isLeader, membershipSummary, visibleTemplates } from "@/components/me/me-derive";
 import { canSeeAndamento, isDirezionePura } from "@/components/andamento/access";
 
 /** What the AppShell shows of the user, from the session and the MeDTO (null: empty menus). */
@@ -12,8 +12,10 @@ export function shellUserOf(session: { name?: string | null; email?: string | nu
     isAdmin: me?.isAdmin ?? false,
     isLeader: isLeader(me),
     canStats: canSeeStats(me),
+    canImport: importTemplates(me).length > 0,
     canAndamento: canSeeAndamento(me),
     direzione: isDirezionePura(me),
+    bozzeMail: me?.features?.assegnaBozze === true,
     summary: membershipSummary(me),
   };
 }

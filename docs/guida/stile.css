@@ -19,6 +19,8 @@ th, td { border: 1px solid var(--bordo); padding: 7px 9px; text-align: left; ver
 th { background: var(--fondo2); font-weight: 600; text-transform: uppercase; font-size: 0.78rem; letter-spacing: 0.06em; }
 /* Checklist: colonna "Esito" larga abbastanza per scrivere OK / KO / ? */
 table td:last-child:empty { min-width: 70px; }
+blockquote { margin: 16px 0; padding: 4px 18px; border-left: 4px solid var(--accento); background: var(--fondo2); }
+blockquote em { color: var(--testo); }
 nav#TOC { border: 1px solid var(--bordo); padding: 12px 18px; margin: 16px 0 24px; background: var(--fondo2); }
 nav#TOC ul { margin: 4px 0; padding-left: 18px; }
 @media print {

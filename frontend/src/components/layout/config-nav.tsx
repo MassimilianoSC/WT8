@@ -6,21 +6,27 @@ import { cn } from "@/lib/utils";
 
 /**
  * Sidebar block of the new pages: notifications (F5) for everyone; lists for
- * team leaders and ADMIN, alert thresholds and users for ADMIN only (F4).
+ * team leaders and ADMIN, import for PMs, team leaders and ADMIN (D-211), alert thresholds and users for ADMIN only (F4).
  */
 export function ConfigNav({
   isAdmin,
   isLeader,
   canStats,
+  canImport = false,
   canAndamento = false,
+  canBozzeMail = false,
   onNavigate,
 }: {
   isAdmin: boolean;
   isLeader: boolean;
   /** PM of a template, team leader or ADMIN (D-23). */
   canStats: boolean;
+  /** Import: PM or team leader of at least one client, or ADMIN (D-211). */
+  canImport?: boolean;
   /** Andamento (§15, switch on): ADMIN or Direzione. */
   canAndamento?: boolean;
+  /** Assegna mail drafts (PH_ASSEGNA_BOZZE on): everyone. */
+  canBozzeMail?: boolean;
   onNavigate?: () => void;
 }) {
   const pathname = usePathname();
@@ -28,11 +34,13 @@ export function ConfigNav({
     // Only with the switch on (§15): off, the menu is exactly as before.
     { href: "/andamento", label: "Andamento", show: canAndamento },
     { href: "/notifiche", label: "Notifiche", show: true },
+    // Only during the Assegna mail trial (PH_ASSEGNA_BOZZE): off, the menu is exactly as before.
+    { href: "/bozze-mail", label: "Bozze mail", show: canBozzeMail },
     { href: "/statistiche", label: "Statistiche", show: canStats },
     { href: "/configurazione/liste", label: "Liste", show: isAdmin || isLeader },
     { href: "/configurazione/soglie", label: "Soglie alert", show: isAdmin },
     { href: "/configurazione/utenti", label: "Utenti", show: isAdmin },
-    { href: "/configurazione/import", label: "Import", show: isAdmin },
+    { href: "/configurazione/import", label: "Import", show: isAdmin || canImport },
     { href: "/configurazione/assistente", label: "Assistente AI", show: isAdmin },
   ].filter((e) => e.show);
   if (entries.length === 0) return null;

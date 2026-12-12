@@ -2,6 +2,7 @@ import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn(), info: vi.fn(), warning: vi.fn() } }));
+vi.mock("next/navigation", () => ({ usePathname: () => "/pratiche" }));
 // Fixtures in place of the API (cutover: no demo data in the app).
 vi.mock("@/components/import/import-source", async (orig) => ({
   ...(await orig<typeof import("@/components/import/import-source")>()),
@@ -10,6 +11,7 @@ vi.mock("@/components/import/import-source", async (orig) => ({
 
 import { commitImport, pendingChoices, plannedSummary, previewImport } from "@/components/import/import-source";
 import { ImportWizard, NO_OVERWRITE, REWORK_NOTE } from "@/components/import/import-wizard";
+import { ConfigNav } from "@/components/layout/config-nav";
 import { serveTemplates } from "@/components/scheda/__tests__/serve-templates";
 
 beforeAll(() => {
@@ -68,6 +70,36 @@ describe("ImportWizard", () => {
     render(<ImportWizard />);
     expect(screen.getByTestId("import-no-overwrite")).toHaveTextContent(NO_OVERWRITE);
     expect(screen.getByTestId("import-analyse")).toBeDisabled();
+  });
+
+  it("offers the model workbook of the chosen manager", async () => {
+    render(<ImportWizard />);
+    expect(screen.getByTestId("import-model")).toBeDisabled();
+    const trigger = await screen.findByTestId("import-template");
+    trigger.focus();
+    fireEvent.keyDown(trigger, { key: "Enter" });
+    const option = await screen.findByRole("option", { name: "INWIT" });
+    option.focus();
+    fireEvent.keyDown(option, { key: "Enter" });
+    await waitFor(() => expect(screen.getByTestId("import-model")).toHaveAttribute("href", "/api/import/model?templateId=INWIT"));
+    expect(screen.getByTestId("import-model")).toHaveAttribute("download");
+  });
+
+  it("D-211: only the user's clients; a single one is already chosen", async () => {
+    render(<ImportWizard allowed={["INWIT"]} />);
+    await waitFor(() => expect(screen.getByTestId("import-model")).toHaveAttribute("href", "/api/import/model?templateId=INWIT"));
+    const trigger = screen.getByTestId("import-template");
+    trigger.focus();
+    fireEvent.keyDown(trigger, { key: "Enter" });
+    expect(await screen.findAllByRole("option")).toHaveLength(1);
+  });
+
+  it("D-211: the Import entry for PMs and team leaders too, not for everyone", () => {
+    const { unmount } = render(<ConfigNav isAdmin={false} isLeader={false} canStats={false} />);
+    expect(screen.queryByTestId("nav-config-import")).not.toBeInTheDocument();
+    unmount();
+    render(<ConfigNav isAdmin={false} isLeader canStats canImport />);
+    expect(screen.getByTestId("nav-config-import")).toHaveTextContent("Import");
   });
 
   it("explains rows: rework, skipped fields with the column note, errors", async () => {

@@ -1,6 +1,6 @@
 /**
- * Lettura del file caricato per l'import (B9, D-136). L'UNICO punto di B9 che usa la libreria Excel: il resto lavora
- * su intestazioni e celle già estratte. Il file arriva da un utente, quindi:
+ * Lettura del file caricato per l'import (B9, D-136). L'unico punto di B9 che LEGGE con la libreria Excel (model.ts la usa
+ * solo per scrivere il modello vuoto): il resto lavora su intestazioni e celle già estratte. Il file arriva da un utente, quindi:
  * - solo .xlsx (archivio zip: si controlla la firma prima di passarlo alla libreria, niente CSV/HTML/XML/xls);
  * - dimensione e righe limitate (MAX_FILE_BYTES, MAX_ROWS);
  * - nessuna formula, nessuno stile, nessuna macro: si leggono solo i valori già calcolati;

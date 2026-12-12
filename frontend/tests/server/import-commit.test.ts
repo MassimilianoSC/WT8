@@ -37,7 +37,7 @@ describe.skipIf(!URL_RS)("conferma dell'import sul replica set usa-e-getta", () 
   let admin: UserDTO, admin2: UserDTO, pm: UserDTO;
   const deps = () => ({ client, db, clock: () => now });
 
-  const user = async (name: string, isAdmin: boolean) => {
+  const user = async (name: string, isAdmin: boolean, memberships?: StoreUserDoc["memberships"]) => {
     const doc: StoreUserDoc = {
       _id: new ObjectId(),
       email: `${name}@test.local`,
@@ -45,7 +45,7 @@ describe.skipIf(!URL_RS)("conferma dell'import sul replica set usa-e-getta", () 
       passwordHash: null,
       status: "active",
       isAdmin,
-      memberships: isAdmin ? [] : [{ templateId: "INWIT", group: "PM_PERMESSI", role: "PM", leader: true }],
+      memberships: memberships ?? (isAdmin ? [] : [{ templateId: "INWIT", group: "PM_PERMESSI", role: "PM", leader: true }]),
       authVersion: 1,
       createdAt: now,
       updatedAt: now,
@@ -155,14 +155,56 @@ describe.skipIf(!URL_RS)("conferma dell'import sul replica set usa-e-getta", () 
     expect(await bySite("TO501")).toHaveLength(1); // la riga dopo quella fallita è comunque importata
   });
 
-  it("solo l'ADMIN dell'anteprima, entro 24 ore; SKIP esplicito", async () => {
+  it("solo chi ha fatto l'anteprima, entro 24 ore; SKIP esplicito", async () => {
     const p = await preview([[5200, "MI950", "Salta", "Todos", "Inwit", "", ""]]);
-    await expect(commitImport(deps(), pm, p.importId, { operationId: uuid() })).rejects.toMatchObject({ status: 403 });
+    // Il PM può importare (D-211) ma non confermare l'anteprima di un altro: come inesistente.
+    await expect(commitImport(deps(), pm, p.importId, { operationId: uuid() })).rejects.toMatchObject({ status: 404 });
     await expect(commitImport(deps(), admin2, p.importId, { operationId: uuid() })).rejects.toMatchObject({ status: 404 });
     const late = { client, db, clock: () => new Date(now.getTime() + 24 * 3_600_000 + 1) };
     await expect(commitImport(late, admin, p.importId, { operationId: uuid() })).rejects.toMatchObject({ status: 404 });
     await expect(commitImport(deps(), admin, "nonvalido", { operationId: uuid() })).rejects.toMatchObject({ status: 404 });
     expect(await commitImport(deps(), admin, p.importId, { operationId: uuid(), choices: [{ rowIndex: 1, action: "SKIP" }] })).toMatchObject({ skipped: 1, created: 0 });
     expect(await bySite("MI950")).toHaveLength(0);
+  });
+
+  it("D-211: il team leader DL importa per il suo gestore, crea e riempie anche i campi degli altri gruppi; gli altri no", async () => {
+    const dl = await user("dl-leader", false, [{ templateId: "INWIT", group: "DL", role: "DL", leader: true }]);
+    const dlBase = await user("dl-base", false, [{ templateId: "INWIT", group: "DL", role: "DL", leader: false }]);
+    const pmTn = await user("pm-towernet", false, [{ templateId: "TOWERNET", group: "PM_PERMESSI", role: "PM", leader: true }]);
+    const existing = await create("6100", "DL100", "Esistente");
+
+    const rows = [
+      [6000, "DL000", "Nuova DL", "Todos", "Inwit", "Via DL", ""],
+      [6100, "DL100", "Esistente", "", "", "Via Riempita", ""],
+    ];
+    // Membro semplice e PM di un altro gestore: niente anteprima per INWIT.
+    await expect(preview(rows, dlBase)).rejects.toMatchObject({ status: 403 });
+    await expect(preview(rows, pmTn)).rejects.toMatchObject({ status: 403 });
+
+    const p = await preview(rows, dl);
+    expect(p.rows.map((r) => r.outcome)).toEqual(["NEW_PRACTICE", "UPDATE"]);
+    const r = await commitImport(deps(), dl, p.importId, { operationId: uuid() });
+    expect(r).toMatchObject({ created: 1, updated: 1, failed: [] });
+
+    const [nuova] = await bySite("DL000");
+    expect(nuova.createdBy?.equals(new ObjectId(dl.id))).toBe(true);
+    const updated = await getPracticeDetail(db, admin, existing.id);
+    expect(updated.values.F009).toBe("Via Riempita"); // campo del PM, scritto dal leader DL con l'import
+    const hist = await store.valueHistory(db).find({ practiceId: new ObjectId(existing.id), "target.flowId": "F009" }).sort({ timestamp: 1, changeIndex: 1 }).toArray();
+    expect(hist.at(-1)).toMatchObject({ source: "IMPORT", actorName: "dl-leader" });
+
+    // Il leader DL resta senza poteri fuori dall'import: il PATCH sullo stesso campo di un'altra pratica è rifiutato.
+    const other = await create("6200", "DL200", "Fuori import");
+    await expect(
+      patchFields(deps(), dl, other.id, { iteration: other.iteration, revision: other.revision, changes: [{ flowId: "F009", occurrenceKey: occKey("F009"), value: "No" }] } as never)
+    ).rejects.toMatchObject({ status: 403 });
+  });
+
+  it("D-211: appartenenza tolta dopo l'anteprima → la conferma è rifiutata", async () => {
+    const tmp = await user("dl-tolto", false, [{ templateId: "INWIT", group: "DL", role: "DL", leader: true }]);
+    const p = await preview([[6300, "DL300", "Tolto", "Todos", "Inwit", "", ""]], tmp);
+    await store.users(db).updateOne({ _id: new ObjectId(tmp.id) }, { $set: { memberships: [] } });
+    await expect(commitImport(deps(), { ...tmp, memberships: [] }, p.importId, { operationId: uuid() })).rejects.toMatchObject({ status: 403 });
+    expect(await bySite("DL300")).toHaveLength(0);
   });
 });

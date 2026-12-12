@@ -17,6 +17,11 @@ export async function previewImport(file: File, templateId: TemplateId): Promise
   return data as ImportPreviewDTO;
 }
 
+/** Model workbook of a manager (§12): right headers in the right order, ready to fill in and upload. */
+export function modelUrl(templateId: TemplateId): string {
+  return `/api/import/model?${new URLSearchParams({ templateId }).toString()}`;
+}
+
 export async function commitImport(preview: ImportPreviewDTO, req: ImportCommitRequest): Promise<ImportResultDTO> {
   const res = await fetch(`/api/import/${encodeURIComponent(preview.importId)}/commit`, {
     method: "POST",

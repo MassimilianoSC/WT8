@@ -25,6 +25,7 @@ export const ALERT_RULES = (alertRules as unknown as {
 import type {
   AlertDoc,
   AlertEventDoc,
+  AssignDraftDoc,
   AssistantLogDoc,
   AssistantSettingsDoc,
   AssistantUsageDoc,
@@ -104,6 +105,7 @@ export const store = {
   assistantLog: (db: Db) => db.collection<AssistantLogDoc>("assistant_log"),
   practiceComments: (db: Db) => db.collection<PracticeCommentDoc>("practice_comments"),
   andamentoSettings: (db: Db) => db.collection<AndamentoSettingsDoc>("andamento_settings"),
+  assignDrafts: (db: Db) => db.collection<AssignDraftDoc>("assign_drafts"),
 };
 
 /** Collezioni applicative del modello nuovo, nell'ordine in cui le azzera lo script di reset. */
@@ -136,6 +138,7 @@ export const STORE_COLLECTIONS = [
   "assistant_log",
   "practice_comments",
   "andamento_settings",
+  "assign_drafts",
 ] as const;
 export const STORE_USER_COLLECTIONS = ["users", "auth_tokens"] as const;
 
@@ -207,6 +210,13 @@ export const STORE_INDEXES: Record<string, IndexDescription[]> = {
   assistant_log: [{ key: { expiresAt: 1 }, expireAfterSeconds: 0 }, { key: { userId: 1, at: -1 } }, { key: { at: -1 } }],
   // Commenti (§14): per pratica e iterazione in ordine di scrittura; risposte per principale. Nessun TTL.
   practice_comments: [{ key: { practiceId: 1, n: 1, createdAt: 1, _id: 1 } }, { key: { parentId: 1 } }],
+  // Bozze delle mail dell'Assegna (PH_ASSEGNA_BOZZE): una per Assegna; elenco dalla più recente, per pratica e per esito.
+  assign_drafts: [
+    { key: { eventKey: 1 }, unique: true },
+    { key: { createdAt: -1, _id: -1 } },
+    { key: { practiceId: 1, createdAt: -1 } },
+    { key: { status: 1, createdAt: -1 } },
+  ],
 };
 
 /**

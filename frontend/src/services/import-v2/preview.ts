@@ -1,6 +1,6 @@
 /**
  * POST /api/import/preview (B9, contratto §12, D-49, D-135): anteprima SENZA scritture sulle pratiche. Si salva
- * solo il piano in import_previews (24 h) per il commit. Solo ADMIN.
+ * solo il piano in import_previews (24 h) per il commit. PM o team leader del gestore e ADMIN (D-211).
  *
  * Le righe si pianificano in ordine come se il file venisse confermato: una pratica creata da una riga (nuova o
  * rilavorazione) è già "presente" per le righe successive, così due righe dello stesso sito non creano due pratiche
@@ -16,6 +16,7 @@ import {
   type TemplateId,
   type UserDTO,
 } from "@/lib/contract";
+import { canImportIn } from "@/lib/engines/access";
 import { HttpError } from "@/lib/http-error";
 import { mapColumns, type ImportColumn } from "@/lib/import/columns";
 import type { ConvertLookups } from "@/lib/import/convert";
@@ -138,8 +139,23 @@ export function toImportRowDTO(row: PlannedSheetRow, practices: Map<string, Prac
   };
 }
 
-export function assertAdmin(user: UserDTO) {
-  if (!user.isAdmin || user.status !== "active") throw new HttpError("Solo un amministratore può importare", 403);
+/**
+ * Chi può importare (D-211): PM o team leader del gestore, oppure ADMIN (canImportIn). Senza templateId basta un
+ * gestore qualsiasi (controllo anticipato delle route, prima di leggere il corpo).
+ */
+export function assertCanImport(user: UserDTO, templateId?: string) {
+  const allowed: readonly string[] = user.status === "active" ? canImportIn(user) : [];
+  if (allowed.length === 0) throw new HttpError("Non puoi usare l'import: serve essere PM o team leader di un gestore", 403);
+  if (templateId !== undefined && !allowed.includes(templateId)) throw new HttpError("Non puoi importare per questo gestore", 403);
+}
+
+/**
+ * Chi scrive dentro l'import (D-211): come l'ADMIN (campi vuoti di tutti i gruppi, creazioni, rilavorazioni), con
+ * l'id e il nome di chi importa in storico e timeline. Va usato SOLO dopo assertCanImport sul gestore dell'anteprima
+ * e solo su pratiche di quel gestore (l'abbinamento del commit cerca solo lì).
+ */
+export function importWriter(user: UserDTO): UserDTO {
+  return { ...user, isAdmin: true };
 }
 
 export async function previewImport(
@@ -147,8 +163,9 @@ export async function previewImport(
   user: UserDTO,
   input: { templateId: string; bytes: Uint8Array; fileName?: string | null }
 ): Promise<ImportPreviewDTO> {
-  assertAdmin(user);
+  assertCanImport(user);
   if (!(TEMPLATE_IDS as readonly string[]).includes(input.templateId)) throw new HttpError("Gestore non valido", 422);
+  assertCanImport(user, input.templateId);
   const templateId = input.templateId as TemplateId;
   const { template } = COMPILED_TEMPLATES[templateId];
 

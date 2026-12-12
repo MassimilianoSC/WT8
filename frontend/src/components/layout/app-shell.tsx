@@ -33,10 +33,14 @@ export interface ShellUser {
   isLeader: boolean;
   /** Sees statistics or workload: PM, team leader or ADMIN (D-23). */
   canStats: boolean;
+  /** Import page: PM or team leader of at least one client, or ADMIN (D-211). */
+  canImport?: boolean;
   /** Andamento (§15, switch on): ADMIN or Direzione. */
   canAndamento?: boolean;
   /** Direzione without memberships (§15.2, D-193): no list per client, starts on Andamento. */
   direzione?: boolean;
+  /** Assegna mail drafts (PH_ASSEGNA_BOZZE on): the "Bozze mail" entry, for everyone. */
+  bozzeMail?: boolean;
   /** Footer: "Amministratore" or the memberships (membershipSummary). */
   summary: string;
 }
@@ -82,7 +86,9 @@ function Shell({ user, children }: { user: ShellUser; children: React.ReactNode 
           isAdmin={user.isAdmin}
           isLeader={user.isLeader}
           canStats={user.canStats}
+          canImport={user.canImport}
           canAndamento={user.canAndamento}
+          canBozzeMail={user.bozzeMail}
           onNavigate={() => setOpen(false)}
         />
       </nav>

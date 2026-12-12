@@ -6,7 +6,7 @@
 import { features } from "@/lib/features";
 import { ObjectId, type Db } from "mongodb";
 import type { MeDTO, UserDTO } from "@/lib/contract";
-import { canCreateIn } from "@/lib/engines/access";
+import { canCreateIn, canImportIn } from "@/lib/engines/access";
 import { store } from "@/lib/store/db";
 import type { StoreUserDoc } from "@/lib/store/types";
 import { toUserDTO } from "@/services/users-v2";
@@ -26,7 +26,7 @@ export async function resolveUserById(db: Db, id: string | null | undefined): Pr
 }
 
 export function toMeDTO(u: UserDTO & { mustChangePassword?: boolean }): MeDTO {
-  return { ...u, canCreate: canCreateIn(u), mustChangePassword: u.mustChangePassword === true, features: features() };
+  return { ...u, canCreate: canCreateIn(u), canImport: canImportIn(u), mustChangePassword: u.mustChangePassword === true, features: features() };
 }
 
 /**

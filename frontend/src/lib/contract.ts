@@ -321,6 +321,8 @@ export interface UserListResponse {
  */
 export type MeDTO = UserDTO & {
   canCreate: TemplateId[];
+  /** v0.7.1 (D-211): gestori per cui può usare l'Import (PM o team leader del gestore; ADMIN: tutti). Il server lo manda sempre. */
+  canImport?: TemplateId[];
   mustChangePassword: boolean;
   /** §13.1: assente = assistente non disponibile (PH_AI_ENABLED spento), il client nasconde "Chiedi". */
   assistant?: AssistantStatusDTO;
@@ -331,6 +333,8 @@ export type MeDTO = UserDTO & {
 /** v0.6.0 §15.1: interruttori delle funzioni in preparazione (spente = il frontend nasconde menu e pagine). */
 export interface FeaturesDTO {
   andamento: boolean;
+  /** PH_ASSEGNA_BOZZE: le mail dell'Assegna diventano bozze da inviare a mano. Facoltativo per i dati di prova esistenti. */
+  assegnaBozze?: boolean;
 }
 
 /** POST /api/users (ADMIN, invito) → UserDTO (201). Almeno una appartenenza se isAdmin è falso. */
@@ -638,12 +642,16 @@ export interface RevisionRequest extends OperationRequest {
 }
 
 /**
- * POST /api/practices/{id}/assign → PraticaDetailDTO. groups ⊆ actions.assignableGroups; note va nella mail.
- * Se tra i destinatari c'è UT_PE, Incarico PE e Incarico VS/AS vuoti ricevono la data del giorno (D-21).
+ * POST /api/practices/{id}/assign → PraticaDetailDTO. groups ⊆ actions.assignableGroups; note va nella notifica
+ * (e nella mail automatica). Se tra i destinatari c'è UT_PE, Incarico PE e Incarico VS/AS vuoti ricevono la data del
+ * giorno (D-21). lavorazione e forecast servono solo alla bozza della mail (PH_ASSEGNA_BOZZE): senza bozze si ignorano.
  */
 export interface AssignRequest extends RevisionRequest {
   groups: GroupId[];
   note?: string;
+  lavorazione?: string;
+  /** AAAA-MM-GG. */
+  forecast?: string;
 }
 
 /** POST /api/practices/{id}/stato → PraticaDetailDTO. Solo PM e ADMIN (D-23). */
@@ -850,6 +858,73 @@ export interface NotificationListResponse {
  */
 export interface NotificationUpdateRequest {
   read: true;
+}
+
+// ─── Bozze delle mail dell'Assegna (prova di dicembre 2026, PH_ASSEGNA_BOZZE) ───────────────────────────────────
+
+/** DA_INVIARE alla creazione; chi ha assegnato (o l'ADMIN) la chiude come INVIATA a mano o NON_INVIATA. */
+export type AssignDraftStatus = "DA_INVIARE" | "INVIATA" | "NON_INVIATA";
+
+export interface AssignDraftRecipientDTO {
+  name: string;
+  email: string;
+  /** Gruppi per cui la persona riceve la mail (etichette); per conoscenza: quelli della destinazione. */
+  groups: string;
+  /** Destinatario aggiuntivo della policy (DL con UT/PE, D-116): va in Cc. */
+  perConoscenza: boolean;
+}
+
+/** Una bozza per ogni Assegna: gli stessi destinatari che avrebbero ricevuto la mail automatica. */
+export interface AssignDraftDTO {
+  id: string;
+  createdAt: string;
+  practiceId: string;
+  /** Revisione della pratica prodotta dall'Assegna (eventKey assign:<pratica>:<revisione>). */
+  revision: number;
+  codiceSito: string;
+  nomeSito: string;
+  gestore: string;
+  actorId: string;
+  actorName: string;
+  groups: GroupId[];
+  note: string | null;
+  recipients: AssignDraftRecipientDTO[];
+  subject: string;
+  /** Testo semplice, pronto per Gmail. */
+  body: string;
+  link: string;
+  status: AssignDraftStatus;
+  closedAt: string | null;
+  closedByName: string | null;
+  recipientsChanged: boolean | null;
+  textChanged: boolean | null;
+  comment: string | null;
+  /** Chi ha assegnato e l'ADMIN segnano l'esito. */
+  canClose: boolean;
+}
+
+/** Conteggi di tutte le bozze (non solo della pagina), per la decisione di fine prova. */
+export interface AssignDraftCountsDTO {
+  total: number;
+  daInviare: number;
+  inviate: number;
+  nonInviate: number;
+  destinatariCambiati: number;
+  testoCambiato: number;
+}
+
+/** GET /api/assign-drafts?practiceId=&status=&mine=&limit= (tutti gli utenti attivi; limit predefinito 100, massimo 500). */
+export interface AssignDraftListResponse {
+  items: AssignDraftDTO[];
+  counts: AssignDraftCountsDTO;
+}
+
+/** PATCH /api/assign-drafts/{id} → AssignDraftDTO. Solo chi ha assegnato e l'ADMIN (403); si può correggere in seguito. */
+export interface AssignDraftCloseRequest {
+  status: Exclude<AssignDraftStatus, "DA_INVIARE">;
+  recipientsChanged?: boolean;
+  textChanged?: boolean;
+  comment?: string;
 }
 
 /**

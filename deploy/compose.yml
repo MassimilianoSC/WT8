@@ -91,6 +91,8 @@ services:
       PH_AI_LOG_TTL_DAYS: ${PH_AI_LOG_TTL_DAYS:-30}
       # Andamento e permesso Direzione (contratto §15, D-192): spento finché non vale true (dopo la partenza).
       PH_ANDAMENTO: ${PH_ANDAMENTO:-false}
+      # Prova delle mail dell'Assegna (dicembre 2026): true = la mail diventa una bozza da inviare a mano da Gmail.
+      PH_ASSEGNA_BOZZE: ${PH_ASSEGNA_BOZZE:-false}
       # Tetto della memoria di Node (cache di Andamento, picchi dell'import): oltre, il processo si ferma con un errore
       # chiaro e Docker lo riavvia, invece di consumare la memoria del PC (nessun mem_limit rigido del container).
       NODE_OPTIONS: --max-old-space-size=1024

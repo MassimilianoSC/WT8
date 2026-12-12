@@ -9,8 +9,16 @@ export function andamentoEnabled(env: NodeJS.ProcessEnv = process.env): boolean 
   return env.PH_ANDAMENTO === "true";
 }
 
+/**
+ * Mail dell'Assegna in modalità bozza (prova di dicembre 2026): solo con PH_ASSEGNA_BOZZE=true. Acceso, l'Assegna non
+ * mette mail nell'outbox: crea una bozza (assign_drafts) che chi ha assegnato invia a mano. Spento = invio automatico.
+ */
+export function assegnaBozzeEnabled(env: NodeJS.ProcessEnv = process.env): boolean {
+  return env.PH_ASSEGNA_BOZZE === "true";
+}
+
 export function features(env: NodeJS.ProcessEnv = process.env): FeaturesDTO {
-  return { andamento: andamentoEnabled(env) };
+  return { andamento: andamentoEnabled(env), assegnaBozze: assegnaBozzeEnabled(env) };
 }
 
 /**
